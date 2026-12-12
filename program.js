@@ -11,29 +11,29 @@
     { wk: 1, block: B1, rpe: "8", deload: false, top: ds(1, 5, 300), back: ds(1, 5, 270), paused: ds(1, 5, 250), speed: ds(6, 3, 215), friNote: "" },
     { wk: 2, block: B1, rpe: "8", deload: false, top: ds(1, 5, 305), back: ds(1, 5, 275), paused: ds(1, 5, 255), speed: ds(6, 3, 220), friNote: "" },
     { wk: 3, block: B1, rpe: "8", deload: false, top: ds(1, 5, 310), back: ds(1, 5, 280), paused: ds(1, 5, 260), speed: ds(6, 3, 225), friNote: "" },
-    { wk: 4, block: "Block 1 · Deload", rpe: "6", deload: true, top: ds(3, 3, 255), back: null, paused: null, speed: null, friNote: "Deload: no speed pulls; keep squats light." },
-    { wk: 5, block: B2, rpe: "8.5", deload: false, top: ds(1, 4, 315), back: ds(1, 4, 285), paused: ds(1, 4, 265), speed: ds(5, 3, 230), friNote: "Christmas: move Friday to Thu Dec 24 or Sat Dec 26." },
-    { wk: 6, block: B2, rpe: "8.5", deload: false, top: ds(1, 4, 320), back: ds(1, 4, 290), paused: ds(1, 4, 270), speed: ds(5, 3, 235), friNote: "New Year's Day: move Friday to Thu Dec 31 or Sat Jan 2." },
-    { wk: 7, block: B2, rpe: "8.5", deload: false, top: ds(1, 4, 325), back: ds(1, 4, 295), paused: ds(1, 4, 275), speed: ds(5, 3, 240), friNote: "" },
-    { wk: 8, block: "Block 2 · Deload", rpe: "6", deload: true, top: ds(3, 3, 265), back: null, paused: null, speed: null, friNote: "Deload: no speed pulls; keep squats light." },
-    { wk: 9, block: B3, rpe: "9", deload: false, top: ds(1, 3, 330), back: ds(2, 3, 295), paused: null, speed: ds(4, 3, 240), friNote: "" },
-    { wk: 10, block: B3, rpe: "9", deload: false, top: ds(1, 3, 335), back: ds(2, 3, 300), paused: null, speed: ds(4, 3, 245), friNote: "" },
-    { wk: 11, block: B3, rpe: "9", deload: false, top: ds(1, 3, 340), back: ds(2, 3, 305), paused: null, speed: ds(4, 3, 245), friNote: "" },
-    { wk: 12, block: "Block 3 · Deload", rpe: "6", deload: true, top: ds(3, 2, 275), back: null, paused: null, speed: null, friNote: "Deload: no speed pulls; keep squats light." },
-    { wk: 13, block: B4, rpe: "9", deload: false, top: ds(1, 3, 335), back: ds(1, 3, 300), paused: null, speed: ds(3, 3, 240), friNote: "" },
-    { wk: 14, block: B4, rpe: "9", deload: false, top: ds(1, 2, 345), back: ds(1, 3, 300), paused: null, speed: null, friNote: "No speed pulls this week." },
-    { wk: 15, block: "Block 4 · Taper", rpe: "7", deload: false, top: ds(1, 2, 315), back: ds(1, 2, 285), paused: null, speed: null, friNote: "Taper: no pulls this Friday." },
-    { wk: 16, block: "Block 4 · TEST", rpe: "9.5", deload: false, top: ds(1, 3, 345), back: null, paused: null, speed: null, friNote: "Test week: no pulls Friday." }
+    { wk: 4, block: "Block 1 · Deload", rpe: "6", deload: true, top: ds(3, 3, 255), back: null, paused: null, speed: null, friNote: "Deload: no speed pulls; squats unchanged." },
+    { wk: 5, block: B2, rpe: "8.5", deload: false, top: ds(1, 4, 335), back: ds(1, 4, 300), paused: ds(1, 4, 280), speed: ds(5, 3, 235), friNote: "Christmas: move Friday to Thu Dec 24 or Sat Dec 26." },
+    { wk: 6, block: B2, rpe: "8.5", deload: false, top: ds(1, 4, 340), back: ds(1, 4, 305), paused: ds(1, 4, 285), speed: ds(5, 3, 240), friNote: "New Year's Day: move Friday to Thu Dec 31 or Sat Jan 2." },
+    { wk: 7, block: B2, rpe: "8.5", deload: false, top: ds(1, 4, 345), back: ds(1, 4, 310), paused: ds(1, 4, 290), speed: ds(5, 3, 240), friNote: "" },
+    { wk: 8, block: "Block 2 · Deload", rpe: "6", deload: true, top: ds(3, 3, 275), back: null, paused: null, speed: null, friNote: "Deload: no speed pulls; squats unchanged." },
+    { wk: 9, block: B3, rpe: "9", deload: false, top: ds(1, 3, 355), back: ds(2, 3, 320), paused: null, speed: ds(4, 3, 250), friNote: "" },
+    { wk: 10, block: B3, rpe: "9", deload: false, top: ds(1, 3, 360), back: ds(2, 3, 325), paused: null, speed: ds(4, 3, 250), friNote: "" },
+    { wk: 11, block: B3, rpe: "9", deload: false, top: ds(1, 3, 365), back: ds(2, 3, 330), paused: null, speed: ds(4, 3, 255), friNote: "" },
+    { wk: 12, block: "Block 3 · Deload", rpe: "6", deload: true, top: ds(3, 2, 285), back: null, paused: null, speed: null, friNote: "Deload: no speed pulls; squats unchanged." },
+    { wk: 13, block: B4, rpe: "9", deload: false, top: ds(1, 3, 365), back: ds(1, 3, 330), paused: null, speed: ds(3, 3, 255), friNote: "" },
+    { wk: 14, block: B4, rpe: "9", deload: false, top: ds(1, 2, 375), back: ds(1, 3, 330), paused: null, speed: null, friNote: "No speed pulls this week." },
+    { wk: 15, block: "Block 4 · Taper", rpe: "7", deload: false, top: ds(1, 2, 335), back: ds(1, 2, 300), paused: null, speed: null, friNote: "Taper: no pulls this Friday." },
+    { wk: 16, block: "Block 4 · TEST", rpe: "9.5", deload: false, top: ds(1, 3, 365), back: null, paused: null, speed: null, friNote: "Test week: no pulls Friday." }
   ];
 
   var DL_PHASES = [
     { name: "Phase 2 · Hold through the cut", until: Date.UTC(2027, 6, 5),
-      mon: "Top set ×3 at 330–345 (RPE ≤8.5) + 1 back-off ×3 at 90%. Add 5 lb only if the top set is RPE ≤8. No max attempts in June; the last 2 weeks before Jul 4, 2 sets total.",
-      fri: "Speed pulls 3×3 @ ~240, straps.", target: "Keep 345×3 · stretch 355×3 ~late May",
+      mon: "Top set ×3 at 350–365 (RPE ≤8.5) + 1 back-off ×3 at 90%. Add 5 lb only if the top set is RPE ≤8. No max attempts in June; the last 2 weeks before Jul 4, 2 sets total.",
+      fri: "Speed pulls 3×3 @ ~255, straps.", target: "Keep 365×3 · stretch 375×3 ~late May",
       top: ["3"], back: ["3"], speedW: "240", speed: ["3", "3", "3"] },
     { name: "Phase 3 · Push at maintenance/surplus", until: Date.UTC(2027, 9, 4),
       mon: "3 weeks up + 1 deload. 5s → 4s → 3s, +5–10 lb/wk while RPE ≤8.5, then 2 back-offs at 90%. Test a triple every 2nd block.",
-      fri: "Speed pulls 6×3 at 70–75% of Monday, straps.", target: "365×3 ~mid Aug · 385×3 ~early Oct",
+      fri: "Speed pulls 6×3 at 70–75% of Monday, straps.", target: "380×3 ~mid Aug · 390×3 ~early Oct",
       top: ["5"], back: ["5", "5"], speedW: "", speed: ["3", "3", "3", "3", "3", "3"] },
     { name: "Phase 4 · Peak to 405×3", until: Infinity,
       mon: "3 weeks of doubles/triples at 90–95% → 1-week taper → test. Stalled 2 blocks → 4 weeks of 5×5 at ~80%, then peak again.",
@@ -44,7 +44,7 @@
   var DL_RULES = [
     "Progress: all reps at or under the RPE cap → next week's weight. Top set 1.5+ RPE under the cap → add an extra 5 lb (max +10).",
     "Missed rep or over the cap: repeat the weight next week. Missed twice at the same weight: drop 10% and rebuild, or take the deload early.",
-    "Bad week (sleep under 6 h, sick, foot or elbow pain over 3/10): skip the top set, do back-offs only. Not a miss.",
+    "Bad week (sleep under 6 h, sick, elbow pain over 3/10): skip the top set, do back-offs only. Not a miss.",
     "Back-offs RPE ≤8. Speed pulls: stop the set if a rep slows. Friday is never a heavy pull; if Monday went over the cap, skip squats and do speed pulls light or skip them.",
     "Deload every 4th week, or early after 2 misses or 2 Mondays of heavy-feeling warm-ups."
   ];
@@ -80,8 +80,8 @@
         rowLabel: w.deload ? "Deload" : "Top", warmup: dlLadder(w.top.w, w.deload),
         weight: String(w.top.w), weightLabel: "TOTAL", setTargets: dlTargets(w.top),
         info: "Week " + w.wk + " · " + w.block + ". All reps at or under RPE " + w.rpe + " → next week's weight. Top set 1.5+ RPE under the cap → add an extra 5 lb. Missed rep or over the cap → repeat this weight. Pain over 3/10 or a bad week → skip the top set, back-offs only." +
-          (w.wk === 14 ? " If 345×2 is RPE ≤8, test 350×3 on Mar 8." : "") +
-          (w.wk === 16 ? " Test day. Short of 345×3? 345×2 or an AMRAP at 325 for 5+ still counts as on track." : "")
+          (w.wk === 14 ? " If 375×2 is RPE ≤8, test 375×3 on Mar 8." : "") +
+          (w.wk === 16 ? " Test day. Short of 365×3? 365×2 or an AMRAP at 345 for 5+ still counts as on track." : "")
       }];
       if (w.back) mon.push({ id: "mon-dl-backoff", name: "Deadlift back-offs", scheme: dlSetText(w.back) + " · straps", rowLabel: "Back-off",
         weight: String(w.back.w), weightLabel: "TOTAL", setTargets: dlTargets(w.back),
@@ -141,10 +141,9 @@
 
   function dayExercises(dayId, iso) {
     var dl = dlTemplates(iso);
-    var deload = isDeloadWeek(iso);
-    if (dayId === "lowerA") return dl.mon.concat([
-      ex("mon-squat", "Barbell back squat", deload ? "2×8 @ 115 · deload" : "3×8 @ 115 · RPE 6–7", rep(deload ? 2 : 3, "8"),
-        "Monday squat after the deadlift work: " + (deload ? "2×8" : "3×8") + " at about 115 lb, RPE 6–7. Add 5 lb when all reps are hit, round plates only, and keep it at or below Friday's squat weight minus 20 lb. Deload Mondays: 2×8. Firm flat shoes.", { weightLabel: "TOTAL" }),
+        if (dayId === "lowerA") return dl.mon.concat([
+      ex("mon-squat", "Barbell back squat", "3×5 @ 135 · RPE 6–7", rep(3, "5"),
+        "Monday squat after the deadlift work: 3×5 at 135 lb, RPE 6–7, every week including deadlift deload weeks. Monday and Friday share the same squat weight. Hold 135 for 3 full weeks (Mon 12/14 through Fri 1/1). From Mon 1/4, add 5 lb when all reps are hit, round plates only.", { weightLabel: "TOTAL" }),
       ex("mon-nordics", "Assisted Nordic curls", "3×5–8", rep(3, "5–8"), "3×5–8. Hamstrings to support the deadlift. Weight is assistance."),
       ex("mon-ghd", "GHD sit-ups", "3×10–15", rep(3, "10–15"), "3×10–15. Lower-ab emphasis if you can bias it.")
     ], rehab());
@@ -152,18 +151,21 @@
       ex("wed-incline-press", "Incline DB press", "4×6–10", rep(4, "6–10"), "Or incline machine press. DB or machine only, never barbell."),
       ex("wed-cable-fly", "Low-to-high cable fly", "4×12", rep(4, "12")),
       ex("wed-incline-machine", "Incline machine bench", "4×8", rep(4, "8")),
+      ex("wed-cable-lateral", "Cable lateral raise", "4×12–15", rep(4, "12–15"), "Reach 15 reps on all sets before adding weight."),
+      ex("wed-machine-lateral", "Machine lateral raise", "4×12–15", rep(4, "12–15"), "Machines go up 10 lb; if the jump is too big, add reps first."),
       ex("wed-incline-curl", "Incline DB curl", "3×10", rep(3, "10")),
       ex("wed-ng-pulldown", "Neutral-grip lat pulldown", "3×10", rep(3, "10"))
     ].concat(rehab());
     if (dayId === "lowerB") return dl.fri.concat([
-      ex("fri-squat", "Barbell back squat", deload ? "2×6–8 · light · RPE ~6" : "4×6–8 · RPE ~7", rep(deload ? 2 : 4, "6–8"),
-        (deload ? "Deload: 2×6–8 light, about RPE 6. " : "4×6–8 at about RPE 7. ") + "Add 5–10 lb a week only while it stays around RPE 7. Add 5–10 lb a week only while it stays around RPE 7. If Monday's deadlift went over the cap, skip squats. Firm flat shoes. Stop if foot pain goes above 3/10 and swap to leg extension.", { weightLabel: "TOTAL" }),
+      ex("fri-squat", "Barbell back squat", "4×5 @ 135 · RPE ~7", rep(4, "5"),
+        "4×5 @ 135, about RPE 7, every week including deadlift deload weeks. " + "Monday and Friday share the same squat weight. " + "Hold 135 for 3 full weeks (Mon 12/14 through Fri 1/1). From Mon 1/4, add 5 lb when all reps are hit, while it stays around RPE 7. If Monday's deadlift went over the cap, skip squats.", { weightLabel: "TOTAL" }),
       ex("fri-nordics", "Assisted Nordic curls", "3×5–8", rep(3, "5–8"), "3×5–8. Weight is assistance."),
       ex("fri-abs", "GHD sit-ups or hanging leg raises", "3×12", rep(3, "12"), "3×12.")
     ], rehab());
     return [
       ex("sat-incline-db2", "Incline DB press", "4×10–12", rep(4, "10–12")),
-      ex("sat-cable-lateral", "Cable lateral raise", "4×12–15", rep(4, "12–15"), "Stay at the same weight and add reps toward 15 before going up."),
+      ex("sat-cable-lateral", "Cable lateral raise", "4×12–15", rep(4, "12–15"), "Reach 15 reps on all sets before adding weight."),
+      ex("sat-machine-lateral", "Machine lateral raise", "4×12–15", rep(4, "12–15"), "Machines go up 10 lb; if the jump is too big, add reps first."),
       ex("sat-incline-machine", "Incline machine bench", "4×6–8", rep(4, "6–8")),
       ex("sat-preacher-curl", "Preacher curl", "3×10", rep(3, "10")),
       ex("sat-reverse-fly", "Machine reverse fly", "3×15", rep(3, "15"))
@@ -250,24 +252,12 @@
     for (var i = 0; i < reps.length; i++) if (reps[i] < top) return false;
     return true;
   }
-  /* Squat history is per day: rows tagged with ex id; older untagged squat rows count as Friday. */
-  function lastSquat(rows, exId) {
-    var best = null;
-    for (var i = 0; i < rows.length; i++) {
-      var r = rows[i];
-      if (normExName(r.exercise) !== "barbell back squat") continue;
-      var tag = r.ex || "fri-squat";
-      if (tag !== exId) continue;
-      if (parseNum(r.weight) == null) continue;
-      if (!best || r.date > best.date) best = r;
-    }
-    return best;
+  /* Monday and Friday share one squat weight: latest squat session on either day (before the draft date). */
+  function squatSessions(rows) {
+    return rows.filter(function (r) { return normExName(r.exercise) === "barbell back squat" && parseNum(r.weight) != null; })
+      .sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
   }
-  function fridayWorking(rows) {
-    var f = lastSquat(rows, "fri-squat");
-    var w = f ? parseNum(f.weight) : null;
-    return w == null || w <= 105 ? 135 : w;
-  }
+  var SQUAT_HOLD_UNTIL = "2027-01-01"; /* no squat auto-bump for sessions Mon 12/14 through Fri 1/1; first possible bump Mon 1/4 */
 
   function weightStep(e) {
     var n = normExName(e.name);
@@ -279,7 +269,8 @@
   var PRESCRIBED = {
     "rehab-calf": { weight: "60", asOf: "2026-12-12" },
     "rehab-forearm": { weight: "20", asOf: "2026-12-12" },
-    "rehab-cable": { weight: "30", asOf: "2026-12-12" }
+    "rehab-cable": { weight: "30", asOf: "2026-12-12" },
+    "wed-cable-lateral": { weight: "20", asOf: "2026-12-12" }
   };
 
   function suggestedWeight(e, rows) {
@@ -288,25 +279,19 @@
     var pres = PRESCRIBED[e.id];
     if (pres && (!last || last.date < pres.asOf)) return pres.weight;
     if (e.id === "fri-squat" || e.id === "mon-squat") {
-      var sl = lastSquat(rows, e.id);
-      var base = sl ? parseNum(sl.weight) : null;
-      var next;
-      if (e.id === "fri-squat") {
-        if (base == null || base <= 105) return "135";
-        /* the 4th set (added 12/12) is not required for "all reps hit" while the last log had 3 sets */
-        var tg = e.setTargets;
-        if (sl.sets === 3 && tg.length === 4) tg = tg.slice(0, 3);
-        var top = topOfTargets(tg);
-        next = top != null && hitTopOfRange(sl, top) ? base + 5 : base;
-      } else {
-        if (base == null) next = 115;
-        else next = hitTopOfRange(sl, 8) ? base + 5 : base;
-        var fw = fridayWorking(rows);
-        var cap = fw - 20;
-        if (next > cap) next = cap;
+      if (e.forDate && e.forDate <= SQUAT_HOLD_UNTIL) return "135";
+      /* walk sessions since the 5-rep scheme began (12/12); older logs (e.g. 12/11 6/6/6) never trigger a bump */
+      var ss = squatSessions(rows).filter(function (r) { return r.date >= "2026-12-12"; });
+      var w = 135;
+      if (ss.length) {
+        var lastS = ss[ss.length - 1];
+        var lw = parseNum(lastS.weight);
+        /* sessions through 1/1 are the hold: they set no new weight, but the last one decides the first bump */
+        var base = lastS.date <= SQUAT_HOLD_UNTIL ? 135 : lw;
+        w = hitTopOfRange(lastS, 5) ? base + 5 : base;
       }
-      if (next % 5 !== 0) next = Math.floor(next / 5) * 5;
-      return fmtNum(Math.max(0, next), 1);
+      if (w % 5 !== 0) w = Math.floor(w / 5) * 5;
+      return fmtNum(w, 1);
     }
     if (!last) return null;
     var lastW = parseNum(last.weight);
@@ -327,7 +312,8 @@
     var exs = dayExercises(dayId, iso);
     var d = { date: iso, touched: false, ex: {}, cardio: { type: "StairMaster", min: "" } };
     exs.forEach(function (e) {
-      var w = DL_IDS.indexOf(e.id) !== -1 ? e.weight : (suggestedWeight(e, rows) || "");
+      var ee = (e.id === "fri-squat" || e.id === "mon-squat") ? Object.assign({}, e, { forDate: iso }) : e;
+      var w = DL_IDS.indexOf(e.id) !== -1 ? e.weight : (suggestedWeight(ee, rows) || "");
       d.ex[e.id] = { w: w, reps: e.setTargets.map(function () { return ""; }), done: e.setTargets.map(function () { return false; }) };
     });
     return d;
