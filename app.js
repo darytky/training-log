@@ -67,6 +67,13 @@
     TP.SEED.forEach(function (r) { if (!seen[r.date + "|" + TP.normExName(r.exercise)]) rows.push(r); });
     return rows;
   }
+  function allCardio() {
+    var out = [], seen = {};
+    S.history.forEach(function (s) { seen[s.date] = true; if (s.cardio) out.push({ date: s.date, type: s.cardio.type, min: s.cardio.min }); });
+    TP.SEED_CARDIO.forEach(function (c) { if (!seen[c.date]) out.push(c); });
+    return out;
+  }
+  function lastLine(text) { return text ? h("div", { class: "lastline", text: text }) : null; }
   function doneToday(dayId, iso) {
     return S.history.some(function (s) { return s.dayId === dayId && s.date === iso; });
   }
@@ -249,6 +256,8 @@
         h("div", { class: "wbox" }, [w, h("span", { text: "lb" })])
       ])
     ]);
+    var ll = lastLine(TP.lastSessionLine(allRows(), e.name, d.date));
+    if (ll) card.appendChild(ll);
     e.setTargets.forEach(function (target, i) {
       var reps = h("input", { type: "text", inputmode: "numeric", value: st.reps[i] || "", placeholder: target, "aria-label": e.name + " set " + (i + 1) + " reps", autocomplete: "off", id: "rep-" + e.id + "-" + i });
       var chk = h("button", { type: "button", class: "chk" + (st.done[i] ? " on" : ""), "aria-label": "Set " + (i + 1) + " done", "aria-pressed": st.done[i] ? "true" : "false", text: "✓" });
@@ -274,7 +283,7 @@
     var min = h("input", { type: "text", inputmode: "numeric", value: d.cardio.min, placeholder: "minutes", "aria-label": "Cardio minutes", autocomplete: "off" });
     sel.addEventListener("change", function () { d.cardio.type = sel.value; touch(); save(); });
     min.addEventListener("input", function () { d.cardio.min = min.value; touch(); save(); });
-    return h("div", { class: "card cardio" }, [h("div", { class: "chead" }, [h("div", { class: "cname", text: "Cardio" })]), h("div", { class: "row" }, [sel, min])]);
+    return h("div", { class: "card cardio", "data-ex": "cardio" }, [h("div", { class: "chead" }, [h("div", { class: "cname", text: "Cardio" })]), lastLine(TP.lastCardioLine(allCardio(), d.date)), h("div", { class: "row" }, [sel, min])]);
   }
 
   function historyBlock() {

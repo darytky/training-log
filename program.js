@@ -319,6 +319,46 @@
     return d;
   }
 
+  /* ---------- last session line (display only) ---------- */
+  function mdShort(iso) {
+    var m = /^\d{4}-(\d{2})-(\d{2})$/.exec(String(iso));
+    return m ? (+m[1]) + "/" + (+m[2]) : String(iso);
+  }
+  /* Most recent session of the same lift (matched by name across days) strictly before iso. */
+  function lastSessionLine(rows, name, iso) {
+    var prior = rows.filter(function (r) { return r.date < iso; });
+    var last = lastHistForName(prior, name, false, null);
+    if (!last) return "";
+    var same = prior.filter(function (r) { return r.date === last.date && normExName(r.exercise) === normExName(name); });
+    var reps = [], weights = [];
+    same.forEach(function (r) {
+      var rl = parseRepList(r.reps, r.sets);
+      var wl = String(r.weight == null ? "" : r.weight).trim();
+      var wp = wl.indexOf("/") !== -1 ? wl.split("/").map(function (x) { return x.trim(); }) : null;
+      rl.forEach(function (v, i) { reps.push(fmtNum(v, 1)); weights.push(wp ? (wp[i] != null ? wp[i] : wp[wp.length - 1]) : wl); });
+    });
+    if (reps.length === 0) return "";
+    var anyW = weights.some(function (w) { return w !== ""; });
+    var varied = anyW && weights.some(function (w) { return w !== weights[0]; });
+    var body;
+    if (varied) body = reps.map(function (v, i) { return (weights[i] || "?") + "×" + v; }).join(", ");
+    else body = (anyW ? weights[0] + " × " : "") + reps.join(", ");
+    return "Last " + mdShort(last.date) + ": " + body;
+  }
+  /* cardio = [{date, type, min|minutes}] merged saved + seeded. */
+  function lastCardioLine(cardio, iso) {
+    var best = null;
+    (cardio || []).forEach(function (c) {
+      if (!c || !(c.date < iso)) return;
+      var m = parseNum(c.min != null ? c.min : c.minutes);
+      if (m == null || m <= 0) return;
+      if (!best || c.date > best.date) best = c;
+    });
+    if (!best) return "";
+    var m = parseNum(best.min != null ? best.min : best.minutes);
+    return "Last " + mdShort(best.date) + ": " + (String(best.type || "").trim() || "Cardio") + " " + fmtNum(m, 1) + " min";
+  }
+
   /* ---------- export text (same format as the canvas "Copy for bot") ---------- */
   var SHORT = {
     "Incline machine bench": "Incline machine", "DB calf raise": "Calf raise", "DB forearm curl": "Forearm curl",
@@ -396,7 +436,7 @@
   root.TP = {
     DAY_META: DAY_META, DL_IDS: DL_IDS, SEED: SEED, SEED_CARDIO: SEED_CARDIO,
     dayExercises: dayExercises, isDeloadWeek: isDeloadWeek, dayGuidance: dayGuidance, freshDraft: freshDraft, buildSummary: buildSummary, sessionRows: sessionRows,
-    parseNum: parseNum, normExName: normExName, filledReps: filledReps, suggestedWeight: suggestedWeight, dlWeekNum: dlWeekNum
+    parseNum: parseNum, normExName: normExName, filledReps: filledReps, suggestedWeight: suggestedWeight, dlWeekNum: dlWeekNum, lastSessionLine: lastSessionLine, lastCardioLine: lastCardioLine
   };
   if (typeof module !== "undefined" && module.exports) module.exports = root.TP;
 })(typeof window !== "undefined" ? window : globalThis);
