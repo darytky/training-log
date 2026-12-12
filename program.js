@@ -127,15 +127,24 @@
 
   var DAY_META = [
     { id: "lowerA", short: "MON", dow: 1, title: "Lower A · Heavy Pull", copy: "Mon Lower A", cardio: false, notes: "Straps on back-offs and paused pulls. Warm-up ladder is on the deadlift card." },
-    { id: "upperA", short: "WED", dow: 3, title: "Upper A · Upper Chest Heavy", copy: "Wed Upper A", cardio: true, notes: "Then 30–45 min on the rower or StairMaster, conversational pace." },
+    { id: "upperA", short: "WED", dow: 3, title: "Upper A · Upper Chest Heavy", copy: "Wed Upper A", cardio: true, notes: "Then 30–45 min on the StairMaster, conversational pace." },
     { id: "lowerB", short: "FRI", dow: 5, title: "Lower B · Volume", copy: "Fri Lower B", cardio: true, notes: "Keep this at about 70–75%. Do not turn it into a second heavy day. Optional 20 min easy cardio after, if you feel good." },
-    { id: "upperB", short: "SAT", dow: 6, title: "Upper B · Delts, Arms & Upper Chest", copy: "Sat Upper B", cardio: true, notes: "Then 30–45 min on the rower or StairMaster, conversational pace." }
+    { id: "upperB", short: "SAT", dow: 6, title: "Upper B · Delts, Arms & Upper Chest", copy: "Sat Upper B", cardio: true, notes: "Then 30–45 min on the StairMaster, conversational pace." }
   ];
+
+  function isDeloadWeek(iso) {
+    var wk = dlWeekNum(iso);
+    if (wk <= DL_WEEKS.length) return !!DL_WEEKS[wk - 1].deload;
+    /* later phases: 3 weeks up + 1 deload, counted from week 17 (Mar 9, 2027) */
+    return (wk - 16) % 4 === 0;
+  }
 
   function dayExercises(dayId, iso) {
     var dl = dlTemplates(iso);
+    var deload = isDeloadWeek(iso);
     if (dayId === "lowerA") return dl.mon.concat([
-      ex("mon-leg-ext", "Leg extension", "3×10–12", rep(3, "10–12"), "3×10–12.", { weightLabel: "TOTAL" }),
+      ex("mon-squat", "Barbell back squat", deload ? "2×8 @ 115 · deload" : "3×8 @ 115 · RPE 6–7", rep(deload ? 2 : 3, "8"),
+        "Monday squat after the deadlift work: " + (deload ? "2×8" : "3×8") + " at about 115 lb, RPE 6–7. Add 5 lb when all reps are hit, round plates only, and keep it at or below Friday's squat weight minus 20 lb. Deload Mondays: 2×8. Firm flat shoes.", { weightLabel: "TOTAL" }),
       ex("mon-nordics", "Assisted Nordic curls", "3×5–8", rep(3, "5–8"), "3×5–8. Hamstrings to support the deadlift. Weight is assistance."),
       ex("mon-ghd", "GHD sit-ups", "3×10–15", rep(3, "10–15"), "3×10–15. Lower-ab emphasis if you can bias it.")
     ], rehab());
@@ -147,8 +156,8 @@
       ex("wed-ng-pulldown", "Neutral-grip lat pulldown", "3×10", rep(3, "10"))
     ].concat(rehab());
     if (dayId === "lowerB") return dl.fri.concat([
-      ex("fri-squat", "Barbell back squat", "3×6–8 · RPE ~7", rep(3, "6–8"),
-        "3×6–8 at about RPE 7. Add 5–10 lb a week only while it stays around RPE 7. If Monday's deadlift went over the cap, skip squats. Firm flat shoes. Stop if foot pain goes above 3/10 and swap to leg extension.", { weightLabel: "TOTAL" }),
+      ex("fri-squat", "Barbell back squat", deload ? "2×6–8 · light · RPE ~6" : "4×6–8 · RPE ~7", rep(deload ? 2 : 4, "6–8"),
+        (deload ? "Deload: 2×6–8 light, about RPE 6. " : "4×6–8 at about RPE 7. ") + "Add 5–10 lb a week only while it stays around RPE 7. Add 5–10 lb a week only while it stays around RPE 7. If Monday's deadlift went over the cap, skip squats. Firm flat shoes. Stop if foot pain goes above 3/10 and swap to leg extension.", { weightLabel: "TOTAL" }),
       ex("fri-nordics", "Assisted Nordic curls", "3×5–8", rep(3, "5–8"), "3×5–8. Weight is assistance."),
       ex("fri-abs", "GHD sit-ups or hanging leg raises", "3×12", rep(3, "12"), "3×12.")
     ], rehab());
@@ -241,6 +250,25 @@
     for (var i = 0; i < reps.length; i++) if (reps[i] < top) return false;
     return true;
   }
+  /* Squat history is per day: rows tagged with ex id; older untagged squat rows count as Friday. */
+  function lastSquat(rows, exId) {
+    var best = null;
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      if (normExName(r.exercise) !== "barbell back squat") continue;
+      var tag = r.ex || "fri-squat";
+      if (tag !== exId) continue;
+      if (parseNum(r.weight) == null) continue;
+      if (!best || r.date > best.date) best = r;
+    }
+    return best;
+  }
+  function fridayWorking(rows) {
+    var f = lastSquat(rows, "fri-squat");
+    var w = f ? parseNum(f.weight) : null;
+    return w == null || w <= 105 ? 135 : w;
+  }
+
   function weightStep(e) {
     var n = normExName(e.name);
     if (n.indexOf("cable") !== -1 || n.indexOf("machine") !== -1 || n.indexOf("pulldown") !== -1 || n.indexOf("leg extension") !== -1 || n.indexOf("preacher") !== -1) return 10;
@@ -259,9 +287,26 @@
     var last = lastHistForName(rows, e.name, true, e.id);
     var pres = PRESCRIBED[e.id];
     if (pres && (!last || last.date < pres.asOf)) return pres.weight;
-    if (e.id === "fri-squat") {
-      var lw = last ? parseNum(last.weight) : null;
-      if (lw == null || lw <= 105) return "135";
+    if (e.id === "fri-squat" || e.id === "mon-squat") {
+      var sl = lastSquat(rows, e.id);
+      var base = sl ? parseNum(sl.weight) : null;
+      var next;
+      if (e.id === "fri-squat") {
+        if (base == null || base <= 105) return "135";
+        /* the 4th set (added 12/12) is not required for "all reps hit" while the last log had 3 sets */
+        var tg = e.setTargets;
+        if (sl.sets === 3 && tg.length === 4) tg = tg.slice(0, 3);
+        var top = topOfTargets(tg);
+        next = top != null && hitTopOfRange(sl, top) ? base + 5 : base;
+      } else {
+        if (base == null) next = 115;
+        else next = hitTopOfRange(sl, 8) ? base + 5 : base;
+        var fw = fridayWorking(rows);
+        var cap = fw - 20;
+        if (next > cap) next = cap;
+      }
+      if (next % 5 !== 0) next = Math.floor(next / 5) * 5;
+      return fmtNum(Math.max(0, next), 1);
     }
     if (!last) return null;
     var lastW = parseNum(last.weight);
@@ -280,7 +325,7 @@
   function freshDraft(dayId, iso, allRows) {
     var rows = allRows.filter(function (r) { return r.date < iso; });
     var exs = dayExercises(dayId, iso);
-    var d = { date: iso, touched: false, ex: {}, cardio: { type: "Rower", min: "" } };
+    var d = { date: iso, touched: false, ex: {}, cardio: { type: "StairMaster", min: "" } };
     exs.forEach(function (e) {
       var w = DL_IDS.indexOf(e.id) !== -1 ? e.weight : (suggestedWeight(e, rows) || "");
       d.ex[e.id] = { w: w, reps: e.setTargets.map(function () { return ""; }), done: e.setTargets.map(function () { return false; }) };
@@ -364,7 +409,7 @@
 
   root.TP = {
     DAY_META: DAY_META, DL_IDS: DL_IDS, SEED: SEED, SEED_CARDIO: SEED_CARDIO,
-    dayExercises: dayExercises, dayGuidance: dayGuidance, freshDraft: freshDraft, buildSummary: buildSummary, sessionRows: sessionRows,
+    dayExercises: dayExercises, isDeloadWeek: isDeloadWeek, dayGuidance: dayGuidance, freshDraft: freshDraft, buildSummary: buildSummary, sessionRows: sessionRows,
     parseNum: parseNum, normExName: normExName, filledReps: filledReps, suggestedWeight: suggestedWeight, dlWeekNum: dlWeekNum
   };
   if (typeof module !== "undefined" && module.exports) module.exports = root.TP;

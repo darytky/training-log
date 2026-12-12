@@ -79,6 +79,25 @@
     return t;
   }
   function rebuild(dayId, iso) { S.drafts[dayId] = TP.freshDraft(dayId, iso, allRows()); }
+  /* Program update 12/12: keep every touched draft; adapt set counts, add new lifts, switch default cardio. */
+  function migrateDrafts() {
+    TP.DAY_META.forEach(function (m) {
+      var d = S.drafts[m.id];
+      if (!d || !d.touched || !d.ex) return;
+      if (d.cardio && (!d.cardio.type || d.cardio.type === "Rower") && String(d.cardio.min || "").trim() === "") d.cardio.type = "StairMaster";
+      var fresh = TP.freshDraft(m.id, d.date || planDate(m.id), allRows());
+      TP.dayExercises(m.id, d.date || planDate(m.id)).forEach(function (e) {
+        var st = d.ex[e.id];
+        if (!st) { d.ex[e.id] = fresh.ex[e.id]; return; }
+        st.reps = st.reps || []; st.done = st.done || [];
+        var n = e.setTargets.length;
+        var hasInput = st.reps.some(function (r, i) { return i >= n && String(r).trim() !== ""; });
+        if (!hasInput) { st.reps = st.reps.slice(0, n); st.done = st.done.slice(0, n); }
+        while (st.reps.length < n) st.reps.push("");
+        while (st.done.length < st.reps.length) st.done.push(false);
+      });
+    });
+  }
   function refreshPristine() {
     TP.DAY_META.forEach(function (m) {
       var d = S.drafts[m.id];
@@ -89,6 +108,7 @@
     S = load();
     if (!S) S = { v: 1, dayId: defaultDay(), drafts: {}, history: [] };
     if (!dayMeta(S.dayId) || !S.dayId) S.dayId = defaultDay();
+    migrateDrafts();
     refreshPristine();
     save();
   }
@@ -248,7 +268,7 @@
   }
 
   function cardioCard(d) {
-    var sel = h("select", { "aria-label": "Cardio type" }, ["Rower", "StairMaster", "Other"].map(function (t) { var o = h("option", { value: t, text: t }); if (d.cardio.type === t) o.selected = true; return o; }));
+    var sel = h("select", { "aria-label": "Cardio type" }, ["StairMaster", "Rower", "Other"].map(function (t) { var o = h("option", { value: t, text: t }); if (d.cardio.type === t) o.selected = true; return o; }));
     var min = h("input", { type: "text", inputmode: "numeric", value: d.cardio.min, placeholder: "minutes", "aria-label": "Cardio minutes", autocomplete: "off" });
     sel.addEventListener("change", function () { d.cardio.type = sel.value; touch(); save(); });
     min.addEventListener("input", function () { d.cardio.min = min.value; touch(); save(); });
