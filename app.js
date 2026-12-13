@@ -360,9 +360,19 @@
         if (!byDate[se.date] || w > byDate[se.date].value) byDate[se.date] = { value: w, reps: repsText(r) };
       });
     });
+    if (match === "deadlift") {
+      var curDates = Object.keys(byDate).sort();
+      var firstCur = curDates.length ? curDates[0] : "9999";
+      (TP.OLD_HISTORY || []).forEach(function (r) {
+        if (TP.normExName(r.exercise) !== "deadlift" || r.date >= firstCur || byDate[r.date]) return;
+        var w = TP.parseNum(r.weight);
+        if (w == null) return;
+        byDate[r.date] = { value: w, reps: repsText(r), old: true, approx: r.approx };
+      });
+    }
     return Object.keys(byDate).sort().map(function (d) {
       var p = byDate[d];
-      return { date: d, value: p.value, tip: mdOf(d) + " · " + p.value + " lb" + (p.reps ? " · " + p.reps : "") };
+      return { date: d, value: p.value, tip: (p.approx ? "~" : "") + mdOf(d) + " · " + p.value + " lb" + (p.reps ? " · " + p.reps : "") };
     });
   }
   function weightPoints() {
@@ -804,18 +814,46 @@
     out.sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
     return out;
   }
+  /* Older Mar-Nov 2026 sessions: read-only, grouped by date + day letter (8/29 has Day C and Day D). */
+  function oldSessions() {
+    var groups = {}, order = [];
+    (TP.OLD_HISTORY || []).forEach(function (r) {
+      var k = r.date + "|" + r.day;
+      if (!groups[k]) { groups[k] = { key: "o|" + k, date: r.date, dayId: null, letter: r.day, approx: r.approx, rows: [], cardio: null, archived: null, old: true }; order.push(k); }
+      groups[k].rows.push(r);
+    });
+    return order.map(function (k) { return groups[k]; });
+  }
+  function historySessions() {
+    var out = allSessions().concat(oldSessions());
+    out.sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
+    return out;
+  }
+  function oldWeightText(r) {
+    if (r.bw) return "BW";
+    var w = String(r.weight == null ? "" : r.weight).trim();
+    if (w === "") return "";
+    var b = r.basis || "";
+    if (b === "per side") return w + "/side";
+    if (b === "per hand") return w + "/hand";
+    if (b === "per arm" || b === "plate per arm") return w + "/arm";
+    if (b === "assistance") return w + " assist";
+    var m = /^total \((.+)\)$/.exec(b);
+    if (m) return w + " (" + m[1] + ")";
+    return w;
+  }
   function sessionCopyText(se) {
     if (se.archived) return se.archived.text;
     var parts = se.rows.map(function (r) {
-      var chunk = displayName(r.exercise);
-      var w = String(r.weight == null ? "" : r.weight).trim();
-      if (w !== "") chunk += " " + w + " lb";
+      var chunk = se.old ? r.exercise : displayName(r.exercise);
+      var w = se.old ? oldWeightText(r) : String(r.weight == null ? "" : r.weight).trim();
+      if (w !== "") chunk += " " + w + (w === "BW" ? "" : " lb");
       var rp = repsText(r);
       if (rp) chunk += " " + rp;
       return chunk;
     });
     if (se.cardio && TP.parseNum(se.cardio.min) != null) parts.push("Cardio " + (se.cardio.type || "Cardio") + " " + se.cardio.min + " min");
-    return se.date + " " + dayMeta(se.dayId).copy + ": " + (parts.length ? parts.join("; ") : "no sets entered");
+    return se.date + " " + (se.old ? (se.letter ? "Day " + se.letter : "Workout") : dayMeta(se.dayId).copy) + ": " + (parts.length ? parts.join("; ") : "no sets entered");
   }
   /* ----- Weight tab ----- */
   function weightChart(list) {
@@ -921,7 +959,7 @@
     });
     app.appendChild(chips);
     app.appendChild(progressSection());
-    var list = allSessions().filter(function (se) { return histFilter === "all" || se.dayId === histFilter; });
+    var list = historySessions().filter(function (se) { return histFilter === "all" || (!se.old && se.dayId === histFilter); });
     if (!list.length) { app.appendChild(h("p", { class: "muted hempty", text: "No sessions yet." })); return; }
     var week = null;
     list.forEach(function (se) {
@@ -937,18 +975,19 @@
   function sessionCard(se) {
     var d = utcOf(se.date);
     var n = se.rows.length;
-    var title = DOW[d.getUTCDay()] + " " + (d.getUTCMonth() + 1) + "/" + d.getUTCDate() + " · " + dayLabel(se.dayId) + " · " + n + (n === 1 ? " lift" : " lifts");
+    var title = DOW[d.getUTCDay()] + " " + (d.getUTCMonth() + 1) + "/" + d.getUTCDate() + (se.old ? "/" + d.getUTCFullYear() : "") + (se.old ? (se.letter ? " · Day " + se.letter : "") : " · " + dayLabel(se.dayId)) + " · " + n + (n === 1 ? " lift" : " lifts");
+    if (se.old && se.approx) title = "~" + title;
     if (se.archived && typeof se.archived.durationMs === "number") title += " · " + fmtDur(se.archived.durationMs);
     var body = h("div", { class: "hbody" });
     se.rows.forEach(function (r) {
-      var w = String(r.weight == null ? "" : r.weight).trim();
+      var w = se.old ? oldWeightText(r) : String(r.weight == null ? "" : r.weight).trim();
       var rp = repsText(r);
       var right = h("div", { class: "hright" });
       if (w !== "") right.appendChild(h("span", { class: "hw", text: w }));
       if (w !== "" && rp) right.appendChild(h("span", { class: "hsep", text: " · " }));
       if (rp) right.appendChild(h("span", { class: "hr", text: rp }));
       if (w === "" && !rp) right.appendChild(h("span", { class: "hr", text: "–" }));
-      body.appendChild(h("div", { class: "hrow" }, [h("div", { class: "hname", text: displayName(r.exercise) }), right]));
+      body.appendChild(h("div", { class: "hrow" }, [h("div", { class: "hname", text: se.old ? r.exercise : displayName(r.exercise) }), right]));
     });
     if (se.cardio && TP.parseNum(se.cardio.min) != null && TP.parseNum(se.cardio.min) > 0) {
       body.appendChild(h("div", { class: "hrow" }, [h("div", { class: "hname", text: "Cardio · " + (se.cardio.type || "") }), h("div", { class: "hright" }, [h("span", { class: "hw", text: String(se.cardio.min) }), h("span", { class: "hr", text: " min" })])]));
@@ -963,7 +1002,7 @@
     } }));
     body.appendChild(h("div", { class: "hbtns" }, btns));
     body.appendChild(wrap);
-    var det = h("details", { class: "hcard", "data-session": se.date + "|" + se.dayId }, [h("summary", { text: title }), body]);
+    var det = h("details", { class: "hcard", "data-session": se.old ? "o|" + se.date + "|" + se.letter : se.date + "|" + se.dayId }, [h("summary", { text: title }), body]);
     if (histOpen[se.key]) det.open = true;
     det.addEventListener("toggle", function () { histOpen[se.key] = det.open; });
     return det;
