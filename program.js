@@ -145,14 +145,14 @@
       ex("mon-squat", "Barbell back squat", "3×5 @ 135 · RPE 6–7", rep(3, "5"),
         "Monday squat after the deadlift work: 3×5 at 135 lb, RPE 6–7, every week including deadlift deload weeks. Monday and Friday share the same squat weight. Hold 135 for 3 full weeks (Mon 12/14 through Fri 1/1). From Mon 1/4, add 5 lb when all reps are hit, round plates only.", { weightLabel: "TOTAL" }),
       ex("mon-nordics", "Assisted Nordic curls", "3×5–8", rep(3, "5–8"), "3×5–8. Hamstrings to support the deadlift. Weight is assistance."),
-      ex("mon-ghd", "GHD sit-ups", "3×10–15", rep(3, "10–15"), "3×10–15. Lower-ab emphasis if you can bias it.")
+      ex("mon-ghd", "GHD sit-ups", "3×10–15", rep(3, "10–15"), "3×10–15. Lower-ab emphasis if you can bias it."),
+      ex("mon-machine-lateral", "Machine lateral raise", "4×12–15", rep(4, "12–15"), "Machines go up 10 lb; if the jump is too big, add reps first."),
     ], rehab());
     if (dayId === "upperA") return [
       ex("wed-incline-press", "Incline DB press", "4×6–10", rep(4, "6–10"), "Or incline machine press. DB or machine only, never barbell."),
       ex("wed-cable-fly", "Low-to-high cable fly", "4×12", rep(4, "12")),
       ex("wed-incline-machine", "Incline machine bench", "4×8", rep(4, "8")),
       ex("wed-cable-lateral", "Cable lateral raise", "4×12–15", rep(4, "12–15"), "Reach 15 reps on all sets before adding weight."),
-      ex("wed-machine-lateral", "Machine lateral raise", "4×12–15", rep(4, "12–15"), "Machines go up 10 lb; if the jump is too big, add reps first."),
       ex("wed-incline-curl", "Incline DB curl", "3×10", rep(3, "10")),
       ex("wed-ng-pulldown", "Neutral-grip lat pulldown", "3×10", rep(3, "10"))
     ].concat(rehab());
@@ -160,12 +160,12 @@
       ex("fri-squat", "Barbell back squat", "4×5 @ 135 · RPE ~7", rep(4, "5"),
         "4×5 @ 135, about RPE 7, every week including deadlift deload weeks. " + "Monday and Friday share the same squat weight. " + "Hold 135 for 3 full weeks (Mon 12/14 through Fri 1/1). From Mon 1/4, add 5 lb when all reps are hit, while it stays around RPE 7. If Monday's deadlift went over the cap, skip squats.", { weightLabel: "TOTAL" }),
       ex("fri-nordics", "Assisted Nordic curls", "3×5–8", rep(3, "5–8"), "3×5–8. Weight is assistance."),
-      ex("fri-abs", "GHD sit-ups or hanging leg raises", "3×12", rep(3, "12"), "3×12.")
+      ex("fri-abs", "GHD sit-ups or hanging leg raises", "3×12", rep(3, "12"), "3×12."),
+      ex("fri-machine-lateral", "Machine lateral raise", "4×12–15", rep(4, "12–15"), "Machines go up 10 lb; if the jump is too big, add reps first."),
     ], rehab());
     return [
       ex("sat-incline-db2", "Incline DB press", "4×10–12", rep(4, "10–12")),
       ex("sat-cable-lateral", "Cable lateral raise", "4×12–15", rep(4, "12–15"), "Reach 15 reps on all sets before adding weight."),
-      ex("sat-machine-lateral", "Machine lateral raise", "4×12–15", rep(4, "12–15"), "Machines go up 10 lb; if the jump is too big, add reps first."),
       ex("sat-incline-machine", "Incline machine bench", "4×6–8", rep(4, "6–8")),
       ex("sat-preacher-curl", "Preacher curl", "3×10", rep(3, "10")),
       ex("sat-reverse-fly", "Machine reverse fly", "3×15", rep(3, "15"))
