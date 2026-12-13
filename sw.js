@@ -1,4 +1,4 @@
-const CACHE = "training-log-v8";
+const CACHE = "training-log-v9";
 const SHELL = ["./", "index.html", "style.css", "program.js", "app.js", "manifest.json", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", (e) => {
@@ -7,8 +7,9 @@ self.addEventListener("activate", (e) => {
 self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET" || new URL(req.url).origin !== location.origin) return;
-  e.respondWith(caches.open(CACHE).then((c) => c.match(req, { ignoreSearch: true }).then((hit) => {
-    const net = fetch(req).then((res) => { if (res && res.ok) c.put(req, res.clone()); return res; }).catch(() => hit || (req.mode === "navigate" ? c.match("index.html") : undefined));
-    return hit || net;
-  })));
+  /* network first so updates show on the next open; cache only when offline */
+  e.respondWith(caches.open(CACHE).then((c) =>
+    fetch(req, { cache: "no-store" }).then((res) => { if (res && res.ok) c.put(req, res.clone()); return res; })
+      .catch(() => c.match(req, { ignoreSearch: true }).then((hit) => hit || (req.mode === "navigate" ? c.match("index.html") : undefined)))
+  ));
 });

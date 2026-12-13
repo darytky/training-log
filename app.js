@@ -570,6 +570,17 @@
   });
   window.addEventListener("pagehide", save);
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
-  if ("serviceWorker" in navigator) window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
+  if ("serviceWorker" in navigator) {
+    var hadController = !!navigator.serviceWorker.controller, reloaded = false;
+    navigator.serviceWorker.addEventListener("controllerchange", function () {
+      if (!hadController || reloaded) return;
+      reloaded = true; window.location.reload();
+    });
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(function (r) {
+        document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") r.update().catch(function () {}); });
+      }).catch(function () {});
+    });
+  }
   window.__TP_STATE = function () { return S; };
 })();
