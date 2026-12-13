@@ -382,8 +382,10 @@
     return h("details", { id: "progress", class: "progress" }, [h("summary", { text: "Progress" }), body]);
   }
 
-  /* ----- food photo -> share sheet (nothing is stored) ----- */
-  var pendingPhoto = null;
+  /* ----- food photo -> preview -> share sheet (nothing is stored) ----- */
+  var foodPhoto = null;      /* prepared File, ready before "Send to bot" is tapped */
+  var foodPreviewUrl = null;
+  var foodLastInput = null;  /* input used for the last pick, so Retake reopens the same one */
   function resizePhoto(file) {
     return new Promise(function (resolve) {
       var url = null;
@@ -414,43 +416,78 @@
       } catch (e) { fail(); }
     });
   }
-  function sharePhoto(file) {
-    if (!navigator.share || !navigator.canShare) { toast("Sharing not supported here."); return Promise.resolve(); }
-    var ok = false;
-    try { ok = navigator.canShare({ files: [file] }); } catch (e) { ok = false; }
-    if (!ok) { toast("Sharing not supported here."); return Promise.resolve(); }
+  function canShareFile(file) {
+    if (!navigator.share || !navigator.canShare) return false;
+    try { return !!navigator.canShare({ files: [file] }); } catch (e) { return false; }
+  }
+  function closeFoodPreview() {
+    var ov = document.getElementById("foodprev");
+    if (ov) ov.parentNode.removeChild(ov);
+    if (foodPreviewUrl) { try { URL.revokeObjectURL(foodPreviewUrl); } catch (e) {} foodPreviewUrl = null; }
+    foodPhoto = null;
+  }
+  function showFoodFallback(ov) {
+    var send = ov.querySelector(".fp-send");
+    if (send) send.hidden = true;
+    if (ov.querySelector(".fp-save")) return;
+    var save = h("a", { class: "btn fp-save", download: foodPhoto ? foodPhoto.name : "food.jpg", text: "Save photo" });
+    try { save.href = URL.createObjectURL(foodPhoto); } catch (e) {}
+    var note = h("p", { class: "fp-note", text: "Then share it to Training & Physique from Photos." });
+    var retake = ov.querySelector(".fp-retake");
+    ov.querySelector(".fp-actions").insertBefore(note, retake);
+    ov.querySelector(".fp-actions").insertBefore(save, note);
+  }
+  /* Called synchronously from the "Send to bot" click: no awaits before navigator.share. */
+  function sendFoodPhoto(ov) {
+    var file = foodPhoto;
+    if (!file) return;
+    if (!canShareFile(file)) { showFoodFallback(ov); return; }
     var p;
-    try { p = navigator.share({ files: [file] }); } catch (e) { p = Promise.reject(e); }
-    return Promise.resolve(p).then(function () { pendingPhoto = null; hideSendPhoto(); }, function (err) {
-      if (err && err.name === "AbortError") { pendingPhoto = null; hideSendPhoto(); return; }
-      /* NotAllowedError (lost user gesture) or anything else: offer a one-tap retry */
-      pendingPhoto = file;
-      showSendPhoto();
+    try { p = navigator.share({ files: [file] }); } catch (e) { showFoodFallback(ov); return; }
+    Promise.resolve(p).then(function () { closeFoodPreview(); }, function (err) {
+      if (err && err.name === "AbortError") return; /* user closed the share sheet: keep the preview */
+      if (document.getElementById("foodprev") === ov) showFoodFallback(ov);
     });
   }
-  function showSendPhoto() {
-    var b = document.getElementById("sendphoto");
-    if (b) b.hidden = false;
-  }
-  function hideSendPhoto() {
-    var b = document.getElementById("sendphoto");
-    if (b) b.hidden = true;
+  function showFoodPreview(file) {
+    closeFoodPreview();
+    foodPhoto = file;
+    var img = h("img", { class: "fp-img", alt: "Food photo preview" });
+    try { foodPreviewUrl = URL.createObjectURL(file); img.src = foodPreviewUrl; } catch (e) {}
+    var ov = h("div", { id: "foodprev", class: "foodprev", role: "dialog", "aria-label": "Food photo" });
+    var send = h("button", { type: "button", class: "btn pri fp-send", text: "Send to bot" });
+    send.addEventListener("click", function () { sendFoodPhoto(ov); });
+    var retake = h("button", { type: "button", class: "btn fp-retake", text: "Retake", onclick: function () {
+      var inp = foodLastInput;
+      closeFoodPreview();
+      if (inp && document.body.contains(inp)) inp.click();
+      else { var lib = document.getElementById("foodinput"); if (lib) lib.click(); }
+    } });
+    var cancel = h("button", { type: "button", class: "btn fp-cancel", text: "Cancel", onclick: function () { closeFoodPreview(); } });
+    ov.appendChild(h("div", { class: "fp-stage" }, [img]));
+    ov.appendChild(h("div", { class: "fp-actions" }, [send, retake, cancel]));
+    document.body.appendChild(ov);
   }
   function foodControls() {
-    var input = h("input", { type: "file", accept: "image/*", capture: "environment", id: "foodinput", "aria-label": "Take food photo" });
-    input.hidden = true;
-    input.addEventListener("change", function () {
-      var f = input.files && input.files[0];
-      input.value = "";
-      if (!f) return;
-      resizePhoto(f).then(function (out) { sharePhoto(out); });
-    });
-    var btn = h("button", { type: "button", class: "foodbtn", text: "📷 Food", onclick: function () { input.click(); } });
-    var send = h("button", { type: "button", class: "foodbtn send", id: "sendphoto", text: "Send photo", onclick: function () {
-      if (pendingPhoto) sharePhoto(pendingPhoto);
-    } });
-    send.hidden = !pendingPhoto;
-    return [btn, send, input];
+    function mkInput(id, camera) {
+      var attrs = { type: "file", accept: "image/*", id: id, "aria-label": camera ? "Take food photo" : "Choose food photo" };
+      if (camera) attrs.capture = "environment";
+      var input = h("input", attrs);
+      input.hidden = true;
+      input.addEventListener("change", function () {
+        var f = input.files && input.files[0];
+        input.value = "";
+        if (!f) return;
+        foodLastInput = input;
+        resizePhoto(f).then(function (out) { showFoodPreview(out); });
+      });
+      return input;
+    }
+    var lib = mkInput("foodinput", false);   /* iOS offers Take Photo or Photo Library */
+    var cam = mkInput("foodcam", true);      /* quick camera */
+    var btn = h("button", { type: "button", class: "foodbtn", text: "\ud83d\udcf7 Food", onclick: function () { lib.click(); } });
+    var camBtn = h("button", { type: "button", class: "foodbtn foodcam", "aria-label": "Take food photo with camera", text: "\ud83d\udcf8", onclick: function () { cam.click(); } });
+    return [btn, camBtn, lib, cam];
   }
 
   /* ----- deep links: #today, #history, #weight, #food (on load and on hashchange) ----- */
@@ -601,9 +638,9 @@
     var food = foodControls();
     app.appendChild(h("header", null, [
       h("h1", { text: "Training Log" }),
-      h("div", { class: "hright-top" }, view !== "today" ? [h("div", { class: "saved", id: "saved" })] : [food[0], h("div", { class: "saved", id: "saved" })])
+      h("div", { class: "hright-top" }, view !== "today" ? [h("div", { class: "saved", id: "saved" })] : [food[0], food[1], h("div", { class: "saved", id: "saved" })])
     ]));
-    if (view === "today") { app.appendChild(food[2]); app.appendChild(food[1]); }
+    if (view === "today") { app.appendChild(food[2]); app.appendChild(food[3]); }
 
     var tabs = h("div", { class: "tabs" });
     TP.DAY_META.forEach(function (m) {

@@ -125,3 +125,14 @@ textarea{font-size:14px;min-height:110px;font-family:ui-monospace,Menlo,monospac
 .wrow-d{flex:1;font-size:15px;color:var(--ink)}
 .wrow-w{font-size:17px;font-weight:700;color:var(--amber);font-variant-numeric:tabular-nums}
 .wdel{min-height:38px;color:var(--danger);font-size:13px}
+
+.foodbtn.foodcam{padding:0 10px}
+.foodprev{position:fixed;inset:0;z-index:20;background:#05080f;display:flex;flex-direction:column;padding:calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom))}
+.fp-stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+.fp-img{max-width:100%;max-height:100%;object-fit:contain;border-radius:12px}
+.fp-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding-top:12px}
+.fp-send,.fp-save{grid-column:1 / -1;min-height:68px;font-size:22px;display:flex;align-items:center;justify-content:center;text-decoration:none}
+.fp-send[hidden]{display:none}
+.fp-save{border-color:var(--amber);color:var(--amber)}
+.fp-note{grid-column:1 / -1;margin:0;text-align:center;font-size:14px;color:var(--mute)}
+.fp-retake,.fp-cancel{min-height:52px}
