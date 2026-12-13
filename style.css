@@ -54,7 +54,7 @@ textarea{font-size:14px;min-height:110px;font-family:ui-monospace,Menlo,monospac
 .ttime{font-family:ui-monospace,Menlo,monospace;font-size:17px;letter-spacing:.04em;min-width:56px;font-variant-numeric:tabular-nums}
 .timer.run .ttime{color:var(--green)}
 .treset{min-height:36px;border:1px solid var(--border);border-radius:10px;background:transparent;color:var(--mute);font-size:13px;font-weight:600;padding:4px 10px;cursor:pointer}
-.vtabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px;background:var(--well);border:1px solid var(--border);border-radius:14px;padding:4px}
+.vtabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px;background:var(--well);border:1px solid var(--border);border-radius:14px;padding:4px}
 .vtab{min-height:44px;border:0;border-radius:10px;background:transparent;color:var(--mute);font:inherit;font-weight:700;font-size:15px}
 .vtab.on{background:var(--amber);color:#1b1404}
 .chips{display:flex;gap:6px;margin-bottom:6px}
@@ -82,10 +82,6 @@ textarea{font-size:14px;min-height:110px;font-family:ui-monospace,Menlo,monospac
 .wclock.run .ctime{color:var(--green)}
 .wclock.run .cbtn{border-color:var(--green);color:var(--green)}
 .wclock.amber .ctime{color:var(--amber)}
-.mwrow{display:flex;align-items:center;gap:6px}
-.mwlabel{font-size:12px;color:var(--mute);white-space:nowrap}
-.mwrow input.mwin{width:70px;min-height:38px;text-align:center;font-size:16px;padding:4px 6px}
-.mwlb{font-size:12px;color:var(--dim)}
 .progress{margin-bottom:10px}
 .pbody{padding-bottom:6px}
 .ptitle{display:flex;justify-content:space-between;align-items:baseline;font-weight:700;font-size:14px;color:var(--ink);margin:12px 0 2px}
@@ -106,3 +102,26 @@ textarea{font-size:14px;min-height:110px;font-family:ui-monospace,Menlo,monospac
 
 @keyframes foodpulse{0%,100%{box-shadow:0 0 0 0 rgba(230,184,76,.0);border-color:var(--border)}50%{box-shadow:0 0 0 6px rgba(230,184,76,.45);border-color:var(--amber)}}
 .foodbtn.pulse{animation:foodpulse .8s ease-in-out 4;border-color:var(--amber);color:var(--amber)}
+
+.cavg{fill:none;stroke:#7FB2FF;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+.wlegend{display:flex;gap:16px;font-size:12px;color:var(--dim);margin:2px 0 2px 36px}
+.lg-dot::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--amber);margin-right:6px}
+.lg-avg::before{content:"";display:inline-block;width:16px;height:3px;border-radius:2px;background:#7FB2FF;margin-right:6px;vertical-align:middle}
+.wentry-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.wentry-head .ptitle{margin:0}
+.wentry-row{display:flex;align-items:center;gap:8px}
+.wentry-row input.went{flex:1;min-width:0;width:auto;min-height:64px;font-size:32px;font-weight:700;text-align:center;color:var(--amber)}
+.went-lb{font-size:16px;color:var(--dim)}
+.wsave{min-height:64px;min-width:92px;font-size:18px}
+.wstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.wstat{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:10px 6px;text-align:center;min-width:0}
+.wstat-l{font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--dim)}
+.wstat-v{font-size:18px;font-weight:700;color:var(--ink);margin-top:4px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.wstat-s{font-size:11px;color:var(--dim);margin-top:2px;min-height:14px}
+.wchart .ptitle{margin-top:0}
+.wlist{padding:4px 12px}
+.wrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid rgba(220,228,255,.08)}
+.wrow:first-child{border-top:0}
+.wrow-d{flex:1;font-size:15px;color:var(--ink)}
+.wrow-w{font-size:17px;font-weight:700;color:var(--amber);font-variant-numeric:tabular-nums}
+.wdel{min-height:38px;color:var(--danger);font-size:13px}

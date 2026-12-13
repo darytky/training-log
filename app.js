@@ -254,15 +254,28 @@
     return row;
   }
   function weightFor(date) { var v = WTS[date]; return v == null ? "" : String(v); }
-  function weightRow(d) {
-    var inp = h("input", { type: "text", inputmode: "decimal", class: "mwin", value: weightFor(d.date), "aria-label": "Morning weight (lb)", autocomplete: "off" });
-    inp.addEventListener("input", function () {
-      var v = inp.value.trim();
-      if (v === "") delete WTS[d.date]; else WTS[d.date] = v;
-      saveWeights();
+  /* All weigh-ins: seeded + saved (saved wins); a saved null marks a deleted seed. Ascending by date. */
+  function allWeights() {
+    var byDate = {};
+    SEED_WEIGHTS.forEach(function (s) { byDate[s.date] = s.w; });
+    Object.keys(WTS).forEach(function (d) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return;
+      if (WTS[d] === null) { delete byDate[d]; return; }
+      var n = TP.parseNum(WTS[d]);
+      if (n != null) byDate[d] = n;
     });
-    return h("div", { class: "mwrow" }, [h("label", { class: "mwlabel", text: "Morning weight" }), inp, h("span", { class: "mwlb", text: "lb" })]);
+    return Object.keys(byDate).sort().map(function (d) { return { date: d, value: byDate[d] }; });
   }
+  function addDaysISO(iso, n) { var d = utcOf(iso); d.setUTCDate(d.getUTCDate() + n); return isoUtc(d); }
+  /* Mean of weigh-ins dated in [end-6, end]; null if none. */
+  function avgWindow(list, end) {
+    var start = addDaysISO(end, -6), xs = list.filter(function (p) { return p.date >= start && p.date <= end; });
+    if (!xs.length) return null;
+    return xs.reduce(function (a, p) { return a + p.value; }, 0) / xs.length;
+  }
+  function r1(n) { return (Math.round(n * 10) / 10).toFixed(1); }
+  function fmtSigned(n) { var v = Math.round(n * 10) / 10; return (v < 0 ? "\u2212" : v > 0 ? "+" : "") + Math.abs(v).toFixed(1); }
+  var wEntryDate = null; /* Weight tab entry date; defaults to today each time the tab opens */
   /* Export = existing summary plus optional extra lines; nothing else changes. */
   function exportText(date, dayId, d) {
     var text = TP.buildSummary(date, dayId, d);
@@ -360,10 +373,6 @@
   }
   function progressSection() {
     var body = h("div", { class: "body pbody" });
-    var wp = weightPoints();
-    var last = wp.length ? wp[wp.length - 1] : null;
-    body.appendChild(h("div", { class: "ptitle" }, [h("span", { text: "Morning weight" }), last ? h("span", { class: "plast", text: last.value + " lb · " + mdOf(last.date) }) : null]));
-    body.appendChild(lineChart(wp, { yfmt: function (v) { return (Math.round(v * 10) / 10).toFixed(1); } }));
     LIFTS.forEach(function (l) {
       var pts = liftPoints(l.match);
       var lp = pts.length ? pts[pts.length - 1] : null;
@@ -450,10 +459,11 @@
     if (!hsh) return;
     if (["today", "history", "weight", "food"].indexOf(hsh) === -1) return;
     try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
-    view = hsh === "history" ? "history" : "today";
+    view = hsh === "history" ? "history" : hsh === "weight" ? "weight" : "today";
+    if (hsh === "weight") wEntryDate = null;
     render();
     if (hsh === "weight") {
-      var inp = document.querySelector(".mwin");
+      var inp = document.querySelector(".went");
       if (inp) {
         inp.scrollIntoView({ block: "center" });
         try { inp.focus({ preventScroll: true }); } catch (e) { try { inp.focus(); } catch (e2) {} }
@@ -591,9 +601,9 @@
     var food = foodControls();
     app.appendChild(h("header", null, [
       h("h1", { text: "Training Log" }),
-      h("div", { class: "hright-top" }, view === "history" ? [h("div", { class: "saved", id: "saved" })] : [food[0], h("div", { class: "saved", id: "saved" })])
+      h("div", { class: "hright-top" }, view !== "today" ? [h("div", { class: "saved", id: "saved" })] : [food[0], h("div", { class: "saved", id: "saved" })])
     ]));
-    if (view !== "history") { app.appendChild(food[2]); app.appendChild(food[1]); }
+    if (view === "today") { app.appendChild(food[2]); app.appendChild(food[1]); }
 
     var tabs = h("div", { class: "tabs" });
     TP.DAY_META.forEach(function (m) {
@@ -608,6 +618,12 @@
       }, [document.createTextNode(m.short), h("small", { text: m.title.split(" · ")[0] })]));
     });
     app.appendChild(viewTabs());
+    if (view === "weight") {
+      renderWeight(app);
+      paintSaved();
+      window.scrollTo(0, scroll);
+      return;
+    }
     if (view === "history") {
       renderHistory(app);
       app.appendChild(backupBlock());
@@ -621,7 +637,7 @@
     var dateIn = h("input", { type: "date", value: d.date, "aria-label": "Session date" });
     dateIn.addEventListener("change", function () { setDate(dateIn.value); });
     app.appendChild(h("div", { class: "dayhead" }, [h("h2", { text: meta.title }), dateIn]));
-    app.appendChild(h("div", { class: "statrow" }, [clockRow(), weightRow(d)]));
+    app.appendChild(h("div", { class: "statrow" }, [clockRow()]));
 
     exs.forEach(function (e) { app.appendChild(exCard(e, d)); });
     if (meta.cardio) app.appendChild(cardioCard(d));
@@ -689,10 +705,10 @@
 
   function viewTabs() {
     var wrap = h("div", { class: "vtabs", role: "tablist" });
-    [["today", "Today"], ["history", "History"]].forEach(function (v) {
+    [["today", "Today"], ["history", "History"], ["weight", "Weight"]].forEach(function (v) {
       wrap.appendChild(h("button", {
         class: "vtab" + (view === v[0] ? " on" : ""), type: "button", role: "tab", "aria-selected": view === v[0] ? "true" : "false", text: v[1],
-        onclick: function () { if (view !== v[0]) { view = v[0]; render(); window.scrollTo(0, 0); } }
+        onclick: function () { if (view !== v[0]) { view = v[0]; if (view === "weight") wEntryDate = null; render(); window.scrollTo(0, 0); } }
       }));
     });
     return wrap;
@@ -764,6 +780,102 @@
     if (se.cardio && TP.parseNum(se.cardio.min) != null) parts.push("Cardio " + (se.cardio.type || "Cardio") + " " + se.cardio.min + " min");
     return se.date + " " + dayMeta(se.dayId).copy + ": " + (parts.length ? parts.join("; ") : "no sets entered");
   }
+  /* ----- Weight tab ----- */
+  function weightChart(list) {
+    var W = 340, H = 170, L = 36, R = 12, Tp = 12, B = 24;
+    var svg = svgEl("svg", { viewBox: "0 0 " + W + " " + H, class: "chart", role: "img" });
+    var tip = h("div", { class: "ctip", text: "Tap a point for details" });
+    if (!list.length) { svg.appendChild(svgEl("text", { x: W / 2, y: H / 2, "text-anchor": "middle", class: "cax" }, "No data yet")); return h("div", null, [svg]); }
+    var xs = list.map(function (p) { return utcOf(p.date).getTime(); });
+    var avgs = list.map(function (p) { return avgWindow(list, p.date); });
+    var ys = list.map(function (p) { return p.value; });
+    var xmin = Math.min.apply(null, xs), xmax = Math.max.apply(null, xs);
+    var ymin = Math.min.apply(null, ys), ymax = Math.max.apply(null, ys);
+    if (ymin === ymax) { ymin -= 5; ymax += 5; }
+    var padY = (ymax - ymin) * 0.15; ymin -= padY; ymax += padY;
+    function X(t) { return xmax === xmin ? (L + W - R) / 2 : L + (t - xmin) / (xmax - xmin) * (W - L - R); }
+    function Y(v) { return Tp + (ymax - v) / (ymax - ymin) * (H - Tp - B); }
+    [ymin + padY, (ymin + ymax) / 2, ymax - padY].forEach(function (v) {
+      var y = Y(v);
+      svg.appendChild(svgEl("line", { x1: L, x2: W - R, y1: y, y2: y, class: "cgrid" }));
+      svg.appendChild(svgEl("text", { x: L - 5, y: y + 4, "text-anchor": "end", class: "cax" }, r1(v)));
+    });
+    if (list.length > 1) svg.appendChild(svgEl("polyline", { points: list.map(function (p, i) { return X(xs[i]).toFixed(1) + "," + Y(avgs[i]).toFixed(1); }).join(" "), class: "cavg" }));
+    svg.appendChild(svgEl("text", { x: X(xmin), y: H - 6, "text-anchor": list.length > 1 ? "start" : "middle", class: "cax" }, mdOf(list[0].date)));
+    if (list.length > 1) svg.appendChild(svgEl("text", { x: X(xmax), y: H - 6, "text-anchor": "end", class: "cax" }, mdOf(list[list.length - 1].date)));
+    list.forEach(function (p, i) {
+      var cx = X(xs[i]), cy = Y(p.value);
+      svg.appendChild(svgEl("circle", { cx: cx, cy: cy, r: 4, class: "cdot" }));
+      var hit = svgEl("circle", { cx: cx, cy: cy, r: 14, class: "chit" });
+      hit.addEventListener("click", function () { tip.textContent = mdOf(p.date) + " · " + p.value + " lb · 7-day avg " + r1(avgs[i]) + " lb"; });
+      svg.appendChild(hit);
+    });
+    var legend = h("div", { class: "wlegend" }, [h("span", { class: "lg-dot", text: "Daily" }), h("span", { class: "lg-avg", text: "7-day avg" })]);
+    return h("div", null, [svg, legend, tip]);
+  }
+  function renderWeight(app) {
+    if (!wEntryDate) wEntryDate = todayISO();
+    var list = allWeights();
+
+    /* entry */
+    var dateIn = h("input", { type: "date", id: "wdate", value: wEntryDate, max: todayISO(), "aria-label": "Weigh-in date" });
+    var wIn = h("input", { type: "text", inputmode: "decimal", class: "went", id: "went", autocomplete: "off", "aria-label": "Weight in lb", placeholder: "lb" });
+    function fillExisting() { var m = list.filter(function (p) { return p.date === wEntryDate; })[0]; wIn.value = m ? String(m.value) : ""; }
+    fillExisting();
+    dateIn.addEventListener("change", function () { if (dateIn.value) { wEntryDate = dateIn.value; list = allWeights(); fillExisting(); } });
+    function doSave() {
+      var n = TP.parseNum(wIn.value);
+      if (n == null || n <= 0 || n > 1000) { toast("Enter a weight in lb."); return; }
+      if (!wEntryDate) wEntryDate = todayISO();
+      var had = list.some(function (p) { return p.date === wEntryDate; });
+      WTS[wEntryDate] = String(Math.round(n * 10) / 10);
+      saveWeights();
+      render();
+      toast((had ? "Updated " : "Saved ") + mdOf(wEntryDate) + ": " + WTS[wEntryDate] + " lb");
+    }
+    wIn.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); doSave(); } });
+    app.appendChild(h("div", { class: "card wentry" }, [
+      h("div", { class: "wentry-head" }, [h("span", { class: "ptitle", text: wEntryDate === todayISO() ? "Today's weight" : "Weight for " + mdOf(wEntryDate) }), dateIn]),
+      h("div", { class: "wentry-row" }, [wIn, h("span", { class: "went-lb", text: "lb" }), h("button", { type: "button", class: "btn pri wsave", text: "Save", onclick: doSave })])
+    ]));
+
+    /* stats: windows anchored on the latest weigh-in */
+    var latest = list.length ? list[list.length - 1] : null;
+    var cur = latest ? avgWindow(list, latest.date) : null;
+    var prev = latest ? avgWindow(list, addDaysISO(latest.date, -7)) : null;
+    function stat(label, val, sub) {
+      return h("div", { class: "wstat" }, [h("div", { class: "wstat-l", text: label }), h("div", { class: "wstat-v", text: val }), h("div", { class: "wstat-s", text: sub || "" })]);
+    }
+    app.appendChild(h("div", { class: "wstats" }, [
+      stat("Latest", latest ? r1(latest.value) + " lb" : "\u2014", latest ? mdOf(latest.date) : ""),
+      stat("7-day avg", cur != null ? r1(cur) + " lb" : "\u2014", ""),
+      stat("Change", prev != null && cur != null ? fmtSigned(cur - prev) + " lb/wk" : "\u2014", prev != null ? "vs prior 7 days" : "")
+    ]));
+
+    /* chart */
+    app.appendChild(h("div", { class: "card wchart" }, [h("div", { class: "ptitle", text: "Trend" }), weightChart(list)]));
+
+    /* list */
+    app.appendChild(h("div", { class: "hweek", text: "Weigh-ins" }));
+    if (!list.length) { app.appendChild(h("p", { class: "muted hempty", text: "No weigh-ins yet." })); return; }
+    var box = h("div", { class: "card wlist" });
+    list.slice().reverse().forEach(function (p) {
+      var d = utcOf(p.date);
+      var label = DOW[d.getUTCDay()] + " " + (d.getUTCMonth() + 1) + "/" + d.getUTCDate() + "/" + d.getUTCFullYear();
+      box.appendChild(h("div", { class: "wrow", "data-date": p.date }, [
+        h("span", { class: "wrow-d", text: label }),
+        h("span", { class: "wrow-w", text: p.value + " lb" }),
+        h("button", { type: "button", class: "btn sm wdel", text: "Delete", "aria-label": "Delete weigh-in " + label, onclick: function () {
+          if (!window.confirm("Delete the " + mdOf(p.date) + " weigh-in (" + p.value + " lb)?")) return;
+          var seeded = SEED_WEIGHTS.some(function (s) { return s.date === p.date; });
+          if (seeded) WTS[p.date] = null; else delete WTS[p.date];
+          saveWeights(); render();
+        } })
+      ]));
+    });
+    app.appendChild(box);
+  }
+
   function renderHistory(app) {
     var chips = h("div", { class: "chips" });
     [["all", "All"], ["lowerA", "Mon"], ["upperA", "Wed"], ["lowerB", "Fri"], ["upperB", "Sat"]].forEach(function (c) {
