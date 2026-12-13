@@ -428,7 +428,11 @@
     R("2026-12-08", "Incline DB press", 4, "10/10/10/10", "60", "wed-incline-press"), R("2026-12-08", "Low-to-high cable fly", 4, "12/12/12/12", "30"), R("2026-12-08", "Incline machine bench", 4, "8/8/8/8", "70"),
     R("2026-12-08", "Incline DB curl", 3, "10/10/10", "25"), R("2026-12-08", "Neutral-grip lat pulldown", 3, "10/10/10", "100"),
     R("2026-12-11", "Deadlift speed pulls", 6, "3/3/3/3/3/3", "225"), R("2026-12-11", "Barbell back squat", 3, "6/6/6", "135"), R("2026-12-11", "Assisted Nordic curls", 3, "8/8/8", "35"),
-    R("2026-12-11", "GHD sit-ups or hanging leg raises", 3, "8/8/8", ""), R("2026-12-11", "DB calf raise", 3, "10/10/10", "45"), R("2026-12-11", "DB forearm curl", 3, "10/10/10", "20"), R("2026-12-11", "Cable reach-across", 3, "10/10/10", "30")
+    R("2026-12-11", "GHD sit-ups or hanging leg raises", 3, "8/8/8", ""), R("2026-12-11", "DB calf raise", 3, "10/10/10", "45"), R("2026-12-11", "DB forearm curl", 3, "10/10/10", "20"), R("2026-12-11", "Cable reach-across", 3, "10/10/10", "30"),
+    /* backfilled 12/13 from workouts.csv: Sat 12/12 Upper B */
+    R("2026-12-12", "Incline DB press", 4, "12/10/10/8", "65", "sat-incline-db2"), R("2026-12-12", "Cable lateral raise", 4, "10/10/10/10", "20"), R("2026-12-12", "Incline machine bench", 4, "6/6/6/6", "75"),
+    R("2026-12-12", "Preacher curl", 3, "10/10/8", "80"), R("2026-12-12", "Machine reverse fly", 3, "10/15/15", "90"),
+    R("2026-12-12", "DB calf raise", 3, "10/10/10", "80"), R("2026-12-12", "DB forearm curl", 3, "10/10/10", "20")
   ];
   var SEED_CARDIO = [
     { date: "2026-11-25", type: "Rower", minutes: 5 }, { date: "2026-11-27", type: "Rower", minutes: 10 }, { date: "2026-11-28", type: "Rower", minutes: 15 }

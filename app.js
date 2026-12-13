@@ -4,6 +4,9 @@
   var TP = window.TP;
   var KEY = "training-log-pwa-v1";
   var S = null;
+  var view = "today"; /* not saved: the app always opens on Today */
+  var histFilter = "all";
+  var histOpen = {};
   var persistOk = true;
   var savedAt = 0;
   var toastTimer = 0;
@@ -317,6 +320,15 @@
         }
       }, [document.createTextNode(m.short), h("small", { text: m.title.split(" · ")[0] })]));
     });
+    app.appendChild(viewTabs());
+    if (view === "history") {
+      renderHistory(app);
+      app.appendChild(backupBlock());
+      paintSaved();
+      window.scrollTo(0, scroll);
+      return;
+    }
+
     app.appendChild(tabs);
 
     var dateIn = h("input", { type: "date", value: d.date, "aria-label": "Session date" });
@@ -340,7 +352,6 @@
     TP.dayGuidance(S.dayId, d.date).forEach(function (l) { g.appendChild(h("p", { text: l })); });
     app.appendChild(h("details", null, [h("summary", { text: "Guidance" }), g]));
 
-    app.appendChild(historyBlock());
     app.appendChild(backupBlock());
     paintSaved();
     window.scrollTo(0, scroll);
@@ -387,26 +398,135 @@
     return h("div", { class: "card cardio", "data-ex": "cardio" }, [h("div", { class: "chead" }, [h("div", { class: "cname", text: "Cardio" })]), lastLine(TP.lastCardioLine(allCardio(), d.date)), h("div", { class: "row" }, [sel, min])]);
   }
 
-  function historyBlock() {
-    var body = h("div", { class: "body" });
-    if (S.history.length === 0) body.appendChild(h("p", { text: "No finished sessions yet." }));
-    S.history.forEach(function (s) {
-      var fb = h("textarea", { readonly: "readonly" });
-      var wrap = h("div", null, [fb]); wrap.hidden = true;
-      body.appendChild(h("div", { class: "hist" }, [
-        h("div", { class: "t", text: s.text }),
-        h("div", { class: "b" }, [
-          h("button", { class: "btn sm", type: "button", text: "Copy", onclick: function () { copyText(s.text, fb); } }),
-          h("button", { class: "btn sm danger", type: "button", text: "Delete", onclick: function () {
-            if (!window.confirm("Delete this archived session (" + s.date + " " + s.label + ")? This cannot be undone.")) return;
-            S.history = S.history.filter(function (x) { return x.id !== s.id; });
-            refreshPristine(); save(); render();
-          } })
-        ]),
-        wrap
-      ]));
+  function viewTabs() {
+    var wrap = h("div", { class: "vtabs", role: "tablist" });
+    [["today", "Today"], ["history", "History"]].forEach(function (v) {
+      wrap.appendChild(h("button", {
+        class: "vtab" + (view === v[0] ? " on" : ""), type: "button", role: "tab", "aria-selected": view === v[0] ? "true" : "false", text: v[1],
+        onclick: function () { if (view !== v[0]) { view = v[0]; render(); window.scrollTo(0, 0); } }
+      }));
     });
-    return h("details", { id: "history" }, [h("summary", { text: "History (" + S.history.length + ")" }), body]);
+    return wrap;
+  }
+
+  /* ----- history tab ----- */
+  var DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  function utcOf(iso) { var p = iso.split("-"); return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])); }
+  function isoUtc(d) { return d.getUTCFullYear() + "-" + pad(d.getUTCMonth() + 1) + "-" + pad(d.getUTCDate()); }
+  function mondayOf(iso) { var d = utcOf(iso); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return isoUtc(d); }
+  function dayFromDate(iso, rows) {
+    var dow = utcOf(iso).getUTCDay();
+    if (dow === 1) return "lowerA";
+    if (dow === 5) return "lowerB";
+    if (dow === 6) return "upperB";
+    if (dow === 3) return "upperA";
+    /* moved session (e.g. Upper A done Tue 12/8): decide by what was lifted */
+    var names = rows.map(function (r) { return TP.normExName(r.exercise); }).join("|");
+    if (/deadlift|squat|nordic/.test(names)) return /speed/.test(names) ? "lowerB" : "lowerA";
+    if (/preacher|reverse fly|lateral/.test(names)) return "upperB";
+    return "upperA";
+  }
+  function dayLabel(dayId) { var m = dayMeta(dayId); return m.title.split(" · ")[0]; }
+  function displayName(name) {
+    var n = TP.normExName(name);
+    if (n === "ghd sit-ups") return "GHD / abs";
+    var out = String(name).replace(/^DB /, "").replace(/^Barbell /, "");
+    return out.charAt(0).toUpperCase() + out.slice(1);
+  }
+  function repsText(r) {
+    var t = String(r.reps == null ? "" : r.reps).trim();
+    if (t === "") return "";
+    if (t.indexOf("/") !== -1) return t.split("/").map(function (x) { return x.trim(); }).filter(Boolean).join("/");
+    var n = r.sets > 1 ? r.sets : 1, o = [];
+    for (var i = 0; i < n; i++) o.push(t);
+    return o.join("/");
+  }
+  /* All sessions, newest first: archived (S.history) + seeded, merged by date and day; archived wins. */
+  function allSessions() {
+    var out = [], taken = {};
+    S.history.forEach(function (s) {
+      taken[s.date + "|" + s.dayId] = true;
+      out.push({ key: "a|" + s.id, date: s.date, dayId: s.dayId, rows: s.rows || [], cardio: s.cardio ? { type: s.cardio.type, min: s.cardio.min } : null, archived: s });
+    });
+    var byDate = {};
+    TP.SEED.forEach(function (r) { (byDate[r.date] = byDate[r.date] || []).push(r); });
+    TP.SEED_CARDIO.forEach(function (c) { byDate[c.date] = byDate[c.date] || []; });
+    Object.keys(byDate).forEach(function (date) {
+      var rows = byDate[date], dayId = dayFromDate(date, rows);
+      if (taken[date + "|" + dayId]) return;
+      var c = null;
+      TP.SEED_CARDIO.forEach(function (x) { if (x.date === date) c = { type: x.type, min: x.minutes }; });
+      out.push({ key: "s|" + date, date: date, dayId: dayId, rows: rows, cardio: c, archived: null });
+    });
+    out.sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
+    return out;
+  }
+  function sessionCopyText(se) {
+    if (se.archived) return se.archived.text;
+    var parts = se.rows.map(function (r) {
+      var chunk = displayName(r.exercise);
+      var w = String(r.weight == null ? "" : r.weight).trim();
+      if (w !== "") chunk += " " + w + " lb";
+      var rp = repsText(r);
+      if (rp) chunk += " " + rp;
+      return chunk;
+    });
+    if (se.cardio && TP.parseNum(se.cardio.min) != null) parts.push("Cardio " + (se.cardio.type || "Cardio") + " " + se.cardio.min + " min");
+    return se.date + " " + dayMeta(se.dayId).copy + ": " + (parts.length ? parts.join("; ") : "no sets entered");
+  }
+  function renderHistory(app) {
+    var chips = h("div", { class: "chips" });
+    [["all", "All"], ["lowerA", "Mon"], ["upperA", "Wed"], ["lowerB", "Fri"], ["upperB", "Sat"]].forEach(function (c) {
+      chips.appendChild(h("button", { type: "button", class: "chip" + (histFilter === c[0] ? " on" : ""), text: c[1],
+        onclick: function () { histFilter = c[0]; render(); } }));
+    });
+    app.appendChild(chips);
+    var list = allSessions().filter(function (se) { return histFilter === "all" || se.dayId === histFilter; });
+    if (!list.length) { app.appendChild(h("p", { class: "muted hempty", text: "No sessions yet." })); return; }
+    var week = null;
+    list.forEach(function (se) {
+      var wk = mondayOf(se.date);
+      if (wk !== week) {
+        week = wk;
+        var md = utcOf(wk);
+        app.appendChild(h("div", { class: "hweek", text: "Week of " + MON[md.getUTCMonth()] + " " + md.getUTCDate() }));
+      }
+      app.appendChild(sessionCard(se));
+    });
+  }
+  function sessionCard(se) {
+    var d = utcOf(se.date);
+    var n = se.rows.length;
+    var title = DOW[d.getUTCDay()] + " " + (d.getUTCMonth() + 1) + "/" + d.getUTCDate() + " · " + dayLabel(se.dayId) + " · " + n + (n === 1 ? " lift" : " lifts");
+    var body = h("div", { class: "hbody" });
+    se.rows.forEach(function (r) {
+      var w = String(r.weight == null ? "" : r.weight).trim();
+      var rp = repsText(r);
+      var right = h("div", { class: "hright" });
+      if (w !== "") right.appendChild(h("span", { class: "hw", text: w }));
+      if (w !== "" && rp) right.appendChild(h("span", { class: "hsep", text: " · " }));
+      if (rp) right.appendChild(h("span", { class: "hr", text: rp }));
+      if (w === "" && !rp) right.appendChild(h("span", { class: "hr", text: "–" }));
+      body.appendChild(h("div", { class: "hrow" }, [h("div", { class: "hname", text: displayName(r.exercise) }), right]));
+    });
+    if (se.cardio && TP.parseNum(se.cardio.min) != null && TP.parseNum(se.cardio.min) > 0) {
+      body.appendChild(h("div", { class: "hrow" }, [h("div", { class: "hname", text: "Cardio · " + (se.cardio.type || "") }), h("div", { class: "hright" }, [h("span", { class: "hw", text: String(se.cardio.min) }), h("span", { class: "hr", text: " min" })])]));
+    }
+    var fb = h("textarea", { readonly: "readonly" });
+    var wrap = h("div", null, [fb]); wrap.hidden = true;
+    var btns = [h("button", { class: "btn sm", type: "button", text: "Copy", onclick: function () { copyText(sessionCopyText(se), fb); } })];
+    if (se.archived) btns.push(h("button", { class: "btn sm danger", type: "button", text: "Delete", onclick: function () {
+      if (!window.confirm("Delete this archived session (" + se.archived.date + " " + se.archived.label + ")? This cannot be undone.")) return;
+      S.history = S.history.filter(function (x) { return x.id !== se.archived.id; });
+      refreshPristine(); save(); render();
+    } }));
+    body.appendChild(h("div", { class: "hbtns" }, btns));
+    body.appendChild(wrap);
+    var det = h("details", { class: "hcard", "data-session": se.date + "|" + se.dayId }, [h("summary", { text: title }), body]);
+    if (histOpen[se.key]) det.open = true;
+    det.addEventListener("toggle", function () { histOpen[se.key] = det.open; });
+    return det;
   }
 
   function backupBlock() {
