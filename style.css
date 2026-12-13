@@ -47,3 +47,10 @@ textarea{font-size:14px;min-height:110px;font-family:ui-monospace,Menlo,monospac
 .hist .t{font-size:13px;color:var(--ink);word-break:break-word;user-select:text;-webkit-user-select:text}
 .hist .b{display:flex;gap:8px;margin-top:8px}
 .muted{color:var(--dim);font-size:13px}
+.timer{display:flex;align-items:center;gap:8px;margin:0 0 6px}
+.tlabel{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+.tbtn{width:36px;height:36px;flex:0 0 36px;border-radius:18px;border:1px solid var(--border);background:var(--well);color:var(--ink);font-size:13px;font-weight:700;padding:0;cursor:pointer}
+.timer.run .tbtn{border-color:var(--green);color:var(--green)}
+.ttime{font-family:ui-monospace,Menlo,monospace;font-size:17px;letter-spacing:.04em;min-width:56px;font-variant-numeric:tabular-nums}
+.timer.run .ttime{color:var(--green)}
+.treset{min-height:36px;border:1px solid var(--border);border-radius:10px;background:transparent;color:var(--mute);font-size:13px;font-weight:600;padding:4px 10px;cursor:pointer}

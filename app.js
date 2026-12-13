@@ -125,6 +125,71 @@
   }
   function curDraft() { return S.drafts[S.dayId]; }
 
+  /* ----- rest timers: one count-up stopwatch per exercise card (ported from the canvas version) -----
+     Stored separately from S under its own key, so saved data, export and history are untouched. */
+  var TKEY = "training-log-pwa-timers-v1";
+  var T = {};
+  var tickHandle = 0;
+  function loadTimers() {
+    try {
+      var o = JSON.parse(localStorage.getItem(TKEY) || "{}");
+      if (o && typeof o === "object") T = o;
+    } catch (e) { T = {}; }
+  }
+  function saveTimers() { try { localStorage.setItem(TKEY, JSON.stringify(T)); } catch (e) {} }
+  function timerOf(id) { return T[id] || { running: false, elapsed: 0, startedAt: 0 }; }
+  function restMs(id) {
+    var t = T[id];
+    if (!t) return 0;
+    return t.running ? t.elapsed + Math.max(0, Date.now() - t.startedAt) : t.elapsed;
+  }
+  function pad2(n) { return (n < 10 ? "0" : "") + n; }
+  function formatMmSs(ms) {
+    var total = Math.max(0, Math.floor(ms / 1000));
+    return pad2(Math.floor(total / 60)) + ":" + pad2(total % 60);
+  }
+  function anyRunning() { for (var k in T) if (T[k] && T[k].running) return true; return false; }
+  function paintTimers() {
+    var els = document.querySelectorAll(".timer");
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i], id = el.getAttribute("data-timer"), t = timerOf(id);
+      var txt = formatMmSs(restMs(id));
+      var time = el.querySelector(".ttime");
+      if (time.textContent !== txt) time.textContent = txt;
+      var btn = el.querySelector(".tbtn");
+      var glyph = t.running ? "||" : ">";
+      if (btn.textContent !== glyph) {
+        btn.textContent = glyph;
+        btn.setAttribute("aria-label", (t.running ? "Pause rest timer" : "Start rest timer"));
+      }
+      el.className = "timer" + (t.running ? " run" : "");
+    }
+  }
+  function syncTick() {
+    if (anyRunning() && !tickHandle) tickHandle = setInterval(paintTimers, 250);
+    else if (!anyRunning() && tickHandle) { clearInterval(tickHandle); tickHandle = 0; }
+  }
+  function toggleRest(id) {
+    var t = timerOf(id);
+    if (t.running) T[id] = { running: false, elapsed: t.elapsed + Math.max(0, Date.now() - t.startedAt), startedAt: 0 };
+    else T[id] = { running: true, elapsed: t.elapsed, startedAt: Date.now() };
+    saveTimers(); paintTimers(); syncTick();
+  }
+  function resetRest(id) {
+    T[id] = { running: false, elapsed: 0, startedAt: 0 };
+    saveTimers(); paintTimers(); syncTick();
+  }
+  function timerRow(id, name) {
+    var t = timerOf(id);
+    return h("div", { class: "timer" + (t.running ? " run" : ""), "data-timer": id }, [
+      h("span", { class: "tlabel", text: "Rest" }),
+      h("button", { type: "button", class: "tbtn", "aria-label": (t.running ? "Pause rest timer" : "Start rest timer"), text: t.running ? "||" : ">",
+        onclick: function () { toggleRest(id); } }),
+      h("span", { class: "ttime", "aria-label": name + " rest time", text: formatMmSs(restMs(id)) }),
+      h("button", { type: "button", class: "treset", text: "Reset", onclick: function () { resetRest(id); } })
+    ]);
+  }
+
   /* ----- tiny DOM helper ----- */
   function h(tag, attrs, kids) {
     var el = document.createElement(tag);
@@ -293,6 +358,7 @@
     ]);
     var ll = lastLine(TP.lastSessionLine(allRows(), e.name, d.date));
     if (ll) card.appendChild(ll);
+    card.appendChild(timerRow(e.id, e.name));
     e.setTargets.forEach(function (target, i) {
       var reps = h("input", { type: "text", inputmode: "numeric", value: st.reps[i] || "", placeholder: target, "aria-label": e.name + " set " + (i + 1) + " reps", autocomplete: "off", id: "rep-" + e.id + "-" + i });
       var chk = h("button", { type: "button", class: "chk" + (st.done[i] ? " on" : ""), "aria-label": "Set " + (i + 1) + " done", "aria-pressed": st.done[i] ? "true" : "false", text: "✓" });
@@ -369,7 +435,12 @@
 
   /* ----- boot ----- */
   init();
+  loadTimers();
   render();
+  syncTick();
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") paintTimers(); });
+  window.addEventListener("pageshow", paintTimers);
+  window.addEventListener("focus", paintTimers);
   document.addEventListener("visibilitychange", function () {
     if (document.visibilityState === "visible") {
       var before = JSON.stringify(S.drafts);
