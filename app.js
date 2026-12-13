@@ -168,9 +168,10 @@
       el.className = "timer" + (t.running ? " run" : "");
     }
   }
+  function clockRunning() { for (var k in CLK) if (CLK[k] && CLK[k].running) return true; return false; }
   function syncTick() {
-    if (anyRunning() && !tickHandle) tickHandle = setInterval(paintTimers, 250);
-    else if (!anyRunning() && tickHandle) { clearInterval(tickHandle); tickHandle = 0; }
+    if ((anyRunning() || clockRunning()) && !tickHandle) tickHandle = setInterval(function () { paintTimers(); paintClock(); }, 250);
+    else if (!(anyRunning() || clockRunning()) && tickHandle) { clearInterval(tickHandle); tickHandle = 0; }
   }
   function toggleRest(id) {
     var t = timerOf(id);
@@ -191,6 +192,284 @@
       h("span", { class: "ttime", "aria-label": name + " rest time", text: formatMmSs(restMs(id)) }),
       h("button", { type: "button", class: "treset", text: "Reset", onclick: function () { resetRest(id); } })
     ]);
+  }
+
+
+  /* ----- workout clock, morning weight (stored separately from S) ----- */
+  var CKEY = "training-log-pwa-clock-v1";
+  var WKEY = "training-log-pwa-weights-v1";
+  var CLK = {};
+  var WTS = {};
+  var SEED_WEIGHTS = [
+    { date: "2026-11-22", w: 195 }, { date: "2026-11-28", w: 195 }, { date: "2026-11-29", w: 193.7 },
+    { date: "2026-12-01", w: 193.1 }, { date: "2026-12-02", w: 193.1 }
+  ];
+  function loadExtra() {
+    try { var o = JSON.parse(localStorage.getItem(CKEY) || "{}"); if (o && typeof o === "object") CLK = o; } catch (e) { CLK = {}; }
+    try { var w = JSON.parse(localStorage.getItem(WKEY) || "{}"); if (w && typeof w === "object") WTS = w; } catch (e) { WTS = {}; }
+  }
+  function saveClock() { try { localStorage.setItem(CKEY, JSON.stringify(CLK)); } catch (e) {} }
+  function saveWeights() { try { localStorage.setItem(WKEY, JSON.stringify(WTS)); } catch (e) {} }
+  function clockKey() { var d = curDraft(); return S.dayId + "|" + (d && d.date ? d.date : ""); }
+  function clockOf(k) { return CLK[k] || { running: false, elapsed: 0, startedAt: 0, used: false }; }
+  function clockMs(k) { var t = CLK[k]; if (!t) return 0; return t.running ? t.elapsed + Math.max(0, Date.now() - t.startedAt) : t.elapsed; }
+  function fmtClock(ms) {
+    var total = Math.max(0, Math.floor(ms / 1000));
+    var hh = Math.floor(total / 3600), mm = Math.floor((total % 3600) / 60), ss = total % 60;
+    return hh > 0 ? hh + ":" + pad2(mm) + ":" + pad2(ss) : pad2(mm) + ":" + pad2(ss);
+  }
+  function fmtDur(ms) { /* H:MM */
+    var mins = Math.floor(Math.max(0, ms) / 60000);
+    return Math.floor(mins / 60) + ":" + pad2(mins % 60);
+  }
+  var AMBER_MS = 75 * 60000;
+  function clockStart(k) { var t = clockOf(k); if (t.running) return; CLK[k] = { running: true, elapsed: t.elapsed, startedAt: Date.now(), used: true }; saveClock(); paintClock(); syncTick(); }
+  function clockPause(k) { var t = clockOf(k); if (!t.running) return; CLK[k] = { running: false, elapsed: t.elapsed + Math.max(0, Date.now() - t.startedAt), startedAt: 0, used: true }; saveClock(); paintClock(); syncTick(); }
+  function clockReset(k) { delete CLK[k]; saveClock(); paintClock(); syncTick(); }
+  function autoStartClock() {
+    var k = clockKey(), t = clockOf(k);
+    if (!t.used) clockStart(k);
+  }
+  function paintClock() {
+    var el = document.getElementById("wclock");
+    if (!el) return;
+    var k = clockKey(), t = clockOf(k), ms = clockMs(k);
+    var time = el.querySelector(".ctime");
+    time.textContent = fmtClock(ms);
+    el.className = "wclock" + (t.running ? " run" : "") + (ms > AMBER_MS ? " amber" : "");
+    var btn = el.querySelector(".cbtn");
+    btn.textContent = t.running ? "||" : ">";
+    btn.setAttribute("aria-label", t.running ? "Pause workout clock" : "Start workout clock");
+  }
+  function clockRow() {
+    var k = clockKey();
+    var row = h("div", { class: "wclock", id: "wclock" }, [
+      h("span", { class: "clabel", text: "Session" }),
+      h("button", { type: "button", class: "tbtn cbtn", "aria-label": "Start workout clock", text: ">", onclick: function () {
+        var t = clockOf(k); if (t.running) clockPause(k); else clockStart(k);
+      } }),
+      h("span", { class: "ctime", "aria-label": "Workout clock", text: "00:00" }),
+      h("button", { type: "button", class: "treset", text: "Reset", onclick: function () { clockReset(k); } })
+    ]);
+    return row;
+  }
+  function weightFor(date) { var v = WTS[date]; return v == null ? "" : String(v); }
+  function weightRow(d) {
+    var inp = h("input", { type: "text", inputmode: "decimal", class: "mwin", value: weightFor(d.date), "aria-label": "Morning weight (lb)", autocomplete: "off" });
+    inp.addEventListener("input", function () {
+      var v = inp.value.trim();
+      if (v === "") delete WTS[d.date]; else WTS[d.date] = v;
+      saveWeights();
+    });
+    return h("div", { class: "mwrow" }, [h("label", { class: "mwlabel", text: "Morning weight" }), inp, h("span", { class: "mwlb", text: "lb" })]);
+  }
+  /* Export = existing summary plus optional extra lines; nothing else changes. */
+  function exportText(date, dayId, d) {
+    var text = TP.buildSummary(date, dayId, d);
+    var k = dayId + "|" + d.date;
+    var t = clockOf(k);
+    if (t.used || t.elapsed > 0) text += "\nSession " + fmtDur(clockMs(k));
+    var w = weightFor(d.date).trim();
+    if (w !== "" && TP.parseNum(w) != null) text += "\nWeight " + w + " lb";
+    return text;
+  }
+  function clearRestTimers() { T = {}; saveTimers(); paintTimers(); syncTick(); }
+
+  /* ----- charts (inline SVG, no library) ----- */
+  var SVGNS = "http://www.w3.org/2000/svg";
+  function svgEl(tag, attrs, text) {
+    var el = document.createElementNS(SVGNS, tag);
+    if (attrs) for (var k in attrs) el.setAttribute(k, attrs[k]);
+    if (text != null) el.textContent = text;
+    return el;
+  }
+  function mdOf(iso) { var d = utcOf(iso); return (d.getUTCMonth() + 1) + "/" + d.getUTCDate(); }
+  /* points: [{date, value, tip}] sorted by date */
+  function lineChart(points, opts) {
+    var W = 340, H = 150, L = 36, R = 12, Tp = 12, B = 24;
+    opts = opts || {};
+    var svg = svgEl("svg", { viewBox: "0 0 " + W + " " + H, class: "chart", role: "img" });
+    if (!points.length) { svg.appendChild(svgEl("text", { x: W / 2, y: H / 2, "text-anchor": "middle", class: "cax" }, "No data yet")); return svg; }
+    var xs = points.map(function (p) { return utcOf(p.date).getTime(); });
+    var ys = points.map(function (p) { return p.value; });
+    var xmin = Math.min.apply(null, xs), xmax = Math.max.apply(null, xs);
+    var ymin = Math.min.apply(null, ys), ymax = Math.max.apply(null, ys);
+    if (ymin === ymax) { ymin -= 5; ymax += 5; }
+    var padY = (ymax - ymin) * 0.15; ymin -= padY; ymax += padY;
+    function X(t) { return xmax === xmin ? (L + W - R) / 2 : L + (t - xmin) / (xmax - xmin) * (W - L - R); }
+    function Y(v) { return Tp + (ymax - v) / (ymax - ymin) * (H - Tp - B); }
+    [ymin + padY, (ymin + ymax) / 2, ymax - padY].forEach(function (v) {
+      var y = Y(v);
+      svg.appendChild(svgEl("line", { x1: L, x2: W - R, y1: y, y2: y, class: "cgrid" }));
+      svg.appendChild(svgEl("text", { x: L - 5, y: y + 4, "text-anchor": "end", class: "cax" }, opts.yfmt ? opts.yfmt(v) : String(Math.round(v))));
+    });
+    var pts = points.map(function (p, i) { return X(xs[i]).toFixed(1) + "," + Y(p.value).toFixed(1); });
+    if (pts.length > 1) svg.appendChild(svgEl("polyline", { points: pts.join(" "), class: "cline" }));
+    svg.appendChild(svgEl("text", { x: X(xmin), y: H - 6, "text-anchor": points.length > 1 ? "start" : "middle", class: "cax" }, mdOf(points[0].date)));
+    if (points.length > 1) svg.appendChild(svgEl("text", { x: X(xmax), y: H - 6, "text-anchor": "end", class: "cax" }, mdOf(points[points.length - 1].date)));
+    var tip = null;
+    points.forEach(function (p, i) {
+      var cx = X(xs[i]), cy = Y(p.value);
+      svg.appendChild(svgEl("circle", { cx: cx, cy: cy, r: 3.5, class: "cdot" }));
+      var hit = svgEl("circle", { cx: cx, cy: cy, r: 14, class: "chit" });
+      hit.addEventListener("click", function () { if (tip) tip.textContent = p.tip; });
+      svg.appendChild(hit);
+    });
+    var wrap = h("div", null, [svg]);
+    tip = h("div", { class: "ctip", text: "Tap a point for details" });
+    wrap.appendChild(tip);
+    return wrap;
+  }
+  function topWeightOf(r) {
+    var w = String(r.weight == null ? "" : r.weight).trim();
+    if (w === "") return null;
+    if (w.indexOf("/") !== -1) {
+      var best = null;
+      w.split("/").forEach(function (x) { var n = TP.parseNum(x); if (n != null && (best == null || n > best)) best = n; });
+      return best;
+    }
+    return TP.parseNum(w);
+  }
+  var LIFTS = [
+    { label: "Deadlift (top set)", match: "deadlift" },
+    { label: "Back squat", match: "barbell back squat" },
+    { label: "Incline DB press", match: "incline db press" },
+    { label: "Cable lateral raise", match: "cable lateral raise" },
+    { label: "Machine lateral raise", match: "machine lateral raise" }
+  ];
+  function liftPoints(match) {
+    var byDate = {};
+    allSessions().forEach(function (se) {
+      se.rows.forEach(function (r) {
+        if (TP.normExName(r.exercise) !== match) return;
+        var w = topWeightOf(r);
+        if (w == null) return;
+        if (!byDate[se.date] || w > byDate[se.date].value) byDate[se.date] = { value: w, reps: repsText(r) };
+      });
+    });
+    return Object.keys(byDate).sort().map(function (d) {
+      var p = byDate[d];
+      return { date: d, value: p.value, tip: mdOf(d) + " · " + p.value + " lb" + (p.reps ? " · " + p.reps : "") };
+    });
+  }
+  function weightPoints() {
+    var byDate = {};
+    SEED_WEIGHTS.forEach(function (s) { byDate[s.date] = s.w; });
+    Object.keys(WTS).forEach(function (d) { var n = TP.parseNum(WTS[d]); if (n != null && /^\d{4}-\d{2}-\d{2}$/.test(d)) byDate[d] = n; });
+    return Object.keys(byDate).sort().map(function (d) { return { date: d, value: byDate[d], tip: mdOf(d) + " · " + byDate[d] + " lb" }; });
+  }
+  function progressSection() {
+    var body = h("div", { class: "body pbody" });
+    var wp = weightPoints();
+    var last = wp.length ? wp[wp.length - 1] : null;
+    body.appendChild(h("div", { class: "ptitle" }, [h("span", { text: "Morning weight" }), last ? h("span", { class: "plast", text: last.value + " lb · " + mdOf(last.date) }) : null]));
+    body.appendChild(lineChart(wp, { yfmt: function (v) { return (Math.round(v * 10) / 10).toFixed(1); } }));
+    LIFTS.forEach(function (l) {
+      var pts = liftPoints(l.match);
+      var lp = pts.length ? pts[pts.length - 1] : null;
+      body.appendChild(h("div", { class: "ptitle" }, [h("span", { text: l.label }), lp ? h("span", { class: "plast", text: lp.value + " lb · " + mdOf(lp.date) }) : null]));
+      body.appendChild(lineChart(pts));
+    });
+    return h("details", { id: "progress", class: "progress" }, [h("summary", { text: "Progress" }), body]);
+  }
+
+  /* ----- food photo -> share sheet (nothing is stored) ----- */
+  var pendingPhoto = null;
+  function resizePhoto(file) {
+    return new Promise(function (resolve) {
+      var url = null;
+      function fail() { if (url) URL.revokeObjectURL(url); resolve(file); }
+      try {
+        url = URL.createObjectURL(file);
+        var img = new Image();
+        img.onload = function () {
+          try {
+            var w = img.naturalWidth, hgt = img.naturalHeight, long = Math.max(w, hgt);
+            if (!w || !hgt) return fail();
+            var scale = long > 1600 ? 1600 / long : 1;
+            var cw = Math.round(w * scale), ch = Math.round(hgt * scale);
+            var cv = document.createElement("canvas");
+            cv.width = cw; cv.height = ch;
+            var cx = cv.getContext("2d");
+            cx.drawImage(img, 0, 0, cw, ch);
+            cv.toBlob(function (blob) {
+              URL.revokeObjectURL(url);
+              if (!blob) return resolve(file);
+              var name = "food-" + new Date().toISOString().slice(0, 10) + ".jpg";
+              resolve(new File([blob], name, { type: "image/jpeg" }));
+            }, "image/jpeg", 0.85);
+          } catch (e) { fail(); }
+        };
+        img.onerror = fail;
+        img.src = url;
+      } catch (e) { fail(); }
+    });
+  }
+  function sharePhoto(file) {
+    if (!navigator.share || !navigator.canShare) { toast("Sharing not supported here."); return Promise.resolve(); }
+    var ok = false;
+    try { ok = navigator.canShare({ files: [file] }); } catch (e) { ok = false; }
+    if (!ok) { toast("Sharing not supported here."); return Promise.resolve(); }
+    var p;
+    try { p = navigator.share({ files: [file] }); } catch (e) { p = Promise.reject(e); }
+    return Promise.resolve(p).then(function () { pendingPhoto = null; hideSendPhoto(); }, function (err) {
+      if (err && err.name === "AbortError") { pendingPhoto = null; hideSendPhoto(); return; }
+      /* NotAllowedError (lost user gesture) or anything else: offer a one-tap retry */
+      pendingPhoto = file;
+      showSendPhoto();
+    });
+  }
+  function showSendPhoto() {
+    var b = document.getElementById("sendphoto");
+    if (b) b.hidden = false;
+  }
+  function hideSendPhoto() {
+    var b = document.getElementById("sendphoto");
+    if (b) b.hidden = true;
+  }
+  function foodControls() {
+    var input = h("input", { type: "file", accept: "image/*", capture: "environment", id: "foodinput", "aria-label": "Take food photo" });
+    input.hidden = true;
+    input.addEventListener("change", function () {
+      var f = input.files && input.files[0];
+      input.value = "";
+      if (!f) return;
+      resizePhoto(f).then(function (out) { sharePhoto(out); });
+    });
+    var btn = h("button", { type: "button", class: "foodbtn", text: "📷 Food", onclick: function () { input.click(); } });
+    var send = h("button", { type: "button", class: "foodbtn send", id: "sendphoto", text: "Send photo", onclick: function () {
+      if (pendingPhoto) sharePhoto(pendingPhoto);
+    } });
+    send.hidden = !pendingPhoto;
+    return [btn, send, input];
+  }
+
+  /* ----- deep links: #today, #history, #weight, #food (on load and on hashchange) ----- */
+  function handleDeepLink() {
+    var hsh = String(location.hash || "").replace(/^#/, "").toLowerCase();
+    if (!hsh) return;
+    if (["today", "history", "weight", "food"].indexOf(hsh) === -1) return;
+    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+    view = hsh === "history" ? "history" : "today";
+    render();
+    if (hsh === "weight") {
+      var inp = document.querySelector(".mwin");
+      if (inp) {
+        inp.scrollIntoView({ block: "center" });
+        try { inp.focus({ preventScroll: true }); } catch (e) { try { inp.focus(); } catch (e2) {} }
+      }
+    } else if (hsh === "food") {
+      var fb = document.querySelector(".foodbtn:not(.send)");
+      if (fb) {
+        fb.scrollIntoView({ block: "center" });
+        fb.classList.remove("pulse");
+        void fb.offsetWidth;
+        fb.classList.add("pulse");
+        setTimeout(function () { fb.classList.remove("pulse"); }, 4000);
+      }
+    } else {
+      window.scrollTo(0, 0);
+    }
   }
 
   /* ----- tiny DOM helper ----- */
@@ -241,13 +520,19 @@
     var dup = S.history.some(function (s) { return s.dayId === S.dayId && s.date === d.date; });
     var msg = "Archive this " + meta.copy + " session (" + d.date + ") and start a new one?" + (dup ? "\n\nThis replaces the session already archived for that day." : "");
     if (!window.confirm(msg)) return;
-    var text = TP.buildSummary(d.date, S.dayId, d);
+    var text = exportText(d.date, S.dayId, d);
+    var ck = S.dayId + "|" + d.date;
+    var ct = clockOf(ck);
+    var durMs = (ct.used || ct.elapsed > 0) ? clockMs(ck) : null;
     S.history = S.history.filter(function (s) { return !(s.dayId === S.dayId && s.date === d.date); });
     S.history.push({
       id: Date.now().toString(36), date: d.date, dayId: S.dayId, label: meta.copy, text: text, rows: rows,
       cardio: (meta.cardio && cardioMin != null) ? { type: d.cardio.type, min: String(d.cardio.min).trim() } : null,
-      savedAt: Date.now()
+      savedAt: Date.now(),
+      durationMs: durMs
     });
+    delete CLK[ck]; saveClock();
+    clearRestTimers();
     S.history.sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : b.savedAt - a.savedAt; });
     rebuild(S.dayId, planDate(S.dayId));
     save();
@@ -303,10 +588,12 @@
     var meta = dayMeta(S.dayId), d = curDraft();
     var exs = TP.dayExercises(S.dayId, d.date);
 
+    var food = foodControls();
     app.appendChild(h("header", null, [
       h("h1", { text: "Training Log" }),
-      h("div", { class: "saved", id: "saved" })
+      h("div", { class: "hright-top" }, view === "history" ? [h("div", { class: "saved", id: "saved" })] : [food[0], h("div", { class: "saved", id: "saved" })])
     ]));
+    if (view !== "history") { app.appendChild(food[2]); app.appendChild(food[1]); }
 
     var tabs = h("div", { class: "tabs" });
     TP.DAY_META.forEach(function (m) {
@@ -334,6 +621,7 @@
     var dateIn = h("input", { type: "date", value: d.date, "aria-label": "Session date" });
     dateIn.addEventListener("change", function () { setDate(dateIn.value); });
     app.appendChild(h("div", { class: "dayhead" }, [h("h2", { text: meta.title }), dateIn]));
+    app.appendChild(h("div", { class: "statrow" }, [clockRow(), weightRow(d)]));
 
     exs.forEach(function (e) { app.appendChild(exCard(e, d)); });
     if (meta.cardio) app.appendChild(cardioCard(d));
@@ -343,7 +631,7 @@
     fbWrap.hidden = true;
 
     app.appendChild(h("div", { class: "actions" }, [
-      h("button", { class: "btn pri", type: "button", text: "Copy for bot", onclick: function () { copyText(TP.buildSummary(d.date, S.dayId, d), fb); } }),
+      h("button", { class: "btn pri", type: "button", text: "Copy for bot", onclick: function () { copyText(exportText(d.date, S.dayId, d), fb); } }),
       fbWrap,
       h("button", { class: "btn", type: "button", text: "Finish / new session", onclick: finishSession })
     ]));
@@ -373,7 +661,7 @@
     e.setTargets.forEach(function (target, i) {
       var reps = h("input", { type: "text", inputmode: "numeric", value: st.reps[i] || "", placeholder: target, "aria-label": e.name + " set " + (i + 1) + " reps", autocomplete: "off", id: "rep-" + e.id + "-" + i });
       var chk = h("button", { type: "button", class: "chk" + (st.done[i] ? " on" : ""), "aria-label": "Set " + (i + 1) + " done", "aria-pressed": st.done[i] ? "true" : "false", text: "✓" });
-      reps.addEventListener("input", function () { st.reps[i] = reps.value; touch(); save(); });
+      reps.addEventListener("input", function () { st.reps[i] = reps.value; touch(); save(); if (String(reps.value).trim() !== "") autoStartClock(); });
       chk.addEventListener("click", function () {
         st.done[i] = !st.done[i];
         if (st.done[i] && String(st.reps[i] || "").trim() === "") {
@@ -384,6 +672,7 @@
         chk.className = "chk" + (st.done[i] ? " on" : "");
         chk.setAttribute("aria-pressed", st.done[i] ? "true" : "false");
         touch(); save();
+        if (st.done[i]) autoStartClock();
       });
       card.appendChild(h("div", { class: "set" }, [h("div", { class: "slabel", text: (e.rowLabel ? e.rowLabel + " " : "Set ") + (e.setTargets.length > 1 || !e.rowLabel ? (i + 1) : "") }), reps, chk]));
     });
@@ -482,6 +771,7 @@
         onclick: function () { histFilter = c[0]; render(); } }));
     });
     app.appendChild(chips);
+    app.appendChild(progressSection());
     var list = allSessions().filter(function (se) { return histFilter === "all" || se.dayId === histFilter; });
     if (!list.length) { app.appendChild(h("p", { class: "muted hempty", text: "No sessions yet." })); return; }
     var week = null;
@@ -499,6 +789,7 @@
     var d = utcOf(se.date);
     var n = se.rows.length;
     var title = DOW[d.getUTCDay()] + " " + (d.getUTCMonth() + 1) + "/" + d.getUTCDate() + " · " + dayLabel(se.dayId) + " · " + n + (n === 1 ? " lift" : " lifts");
+    if (se.archived && typeof se.archived.durationMs === "number") title += " · " + fmtDur(se.archived.durationMs);
     var body = h("div", { class: "hbody" });
     se.rows.forEach(function (r) {
       var w = String(r.weight == null ? "" : r.weight).trim();
@@ -556,10 +847,14 @@
   /* ----- boot ----- */
   init();
   loadTimers();
+  loadExtra();
   render();
+  paintClock();
+  handleDeepLink();
+  window.addEventListener("hashchange", handleDeepLink);
   syncTick();
-  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") paintTimers(); });
-  window.addEventListener("pageshow", paintTimers);
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") { paintTimers(); paintClock(); } });
+  window.addEventListener("pageshow", function () { paintTimers(); paintClock(); });
   window.addEventListener("focus", paintTimers);
   document.addEventListener("visibilitychange", function () {
     if (document.visibilityState === "visible") {

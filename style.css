@@ -74,3 +74,35 @@ textarea{font-size:14px;min-height:110px;font-family:ui-monospace,Menlo,monospac
 .hr{font-size:15px;color:var(--dim)}
 .hbtns{display:flex;gap:8px;margin-top:10px}
 .hempty{margin:16px 2px}
+
+.statrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.wclock{display:flex;align-items:center;gap:8px}
+.clabel{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+.ctime{font-family:ui-monospace,Menlo,monospace;font-size:18px;letter-spacing:.04em;min-width:60px;font-variant-numeric:tabular-nums}
+.wclock.run .ctime{color:var(--green)}
+.wclock.run .cbtn{border-color:var(--green);color:var(--green)}
+.wclock.amber .ctime{color:var(--amber)}
+.mwrow{display:flex;align-items:center;gap:6px}
+.mwlabel{font-size:12px;color:var(--mute);white-space:nowrap}
+.mwrow input.mwin{width:70px;min-height:38px;text-align:center;font-size:16px;padding:4px 6px}
+.mwlb{font-size:12px;color:var(--dim)}
+.progress{margin-bottom:10px}
+.pbody{padding-bottom:6px}
+.ptitle{display:flex;justify-content:space-between;align-items:baseline;font-weight:700;font-size:14px;color:var(--ink);margin:12px 0 2px}
+.plast{font-weight:600;font-size:13px;color:var(--amber)}
+.chart{display:block;width:100%;height:auto}
+.cgrid{stroke:rgba(220,228,255,.12);stroke-width:1}
+.cax{fill:rgba(244,241,232,.58);font-size:11px;font-family:inherit}
+.cline{fill:none;stroke:var(--amber);stroke-width:2;stroke-linejoin:round}
+.cdot{fill:var(--amber);stroke:var(--card);stroke-width:1.5}
+.chit{fill:transparent;cursor:pointer}
+.ctip{font-size:13px;color:var(--mute);min-height:18px;margin:0 0 4px 36px}
+
+.hright-top{display:flex;align-items:center;gap:8px}
+.foodbtn{min-height:40px;border:1px solid var(--border);border-radius:12px;background:var(--card);color:var(--ink);font:inherit;font-weight:700;font-size:14px;padding:0 12px}
+.foodbtn.send{background:var(--amber);border-color:var(--amber);color:#1b1404;display:block;width:100%;min-height:48px;margin:0 0 10px}
+.foodbtn.send[hidden]{display:none}
+.foodbtn{white-space:nowrap}
+
+@keyframes foodpulse{0%,100%{box-shadow:0 0 0 0 rgba(230,184,76,.0);border-color:var(--border)}50%{box-shadow:0 0 0 6px rgba(230,184,76,.45);border-color:var(--amber)}}
+.foodbtn.pulse{animation:foodpulse .8s ease-in-out 4;border-color:var(--amber);color:var(--amber)}
