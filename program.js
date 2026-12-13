@@ -11,29 +11,30 @@
     { wk: 1, block: B1, rpe: "8", deload: false, top: ds(1, 5, 300), back: ds(1, 5, 270), paused: ds(1, 5, 250), speed: ds(6, 3, 215), friNote: "" },
     { wk: 2, block: B1, rpe: "8", deload: false, top: ds(1, 5, 305), back: ds(1, 5, 275), paused: ds(1, 5, 255), speed: ds(6, 3, 220), friNote: "" },
     { wk: 3, block: B1, rpe: "8", deload: false, top: ds(1, 5, 310), back: ds(1, 5, 280), paused: ds(1, 5, 260), speed: ds(6, 3, 225), friNote: "" },
-    { wk: 4, block: "Block 1 · Deload", rpe: "6", deload: true, top: ds(3, 3, 255), back: null, paused: null, speed: null, friNote: "Deload: no speed pulls; squats unchanged." },
-    { wk: 5, block: B2, rpe: "8.5", deload: false, top: ds(1, 4, 335), back: ds(1, 4, 300), paused: ds(1, 4, 280), speed: ds(5, 3, 235), friNote: "Christmas: move Friday to Thu Dec 24 or Sat Dec 26." },
-    { wk: 6, block: B2, rpe: "8.5", deload: false, top: ds(1, 4, 340), back: ds(1, 4, 305), paused: ds(1, 4, 285), speed: ds(5, 3, 240), friNote: "New Year's Day: move Friday to Thu Dec 31 or Sat Jan 2." },
-    { wk: 7, block: B2, rpe: "8.5", deload: false, top: ds(1, 4, 345), back: ds(1, 4, 310), paused: ds(1, 4, 290), speed: ds(5, 3, 240), friNote: "" },
-    { wk: 8, block: "Block 2 · Deload", rpe: "6", deload: true, top: ds(3, 3, 275), back: null, paused: null, speed: null, friNote: "Deload: no speed pulls; squats unchanged." },
-    { wk: 9, block: B3, rpe: "9", deload: false, top: ds(1, 3, 355), back: ds(2, 3, 320), paused: null, speed: ds(4, 3, 250), friNote: "" },
-    { wk: 10, block: B3, rpe: "9", deload: false, top: ds(1, 3, 360), back: ds(2, 3, 325), paused: null, speed: ds(4, 3, 250), friNote: "" },
-    { wk: 11, block: B3, rpe: "9", deload: false, top: ds(1, 3, 365), back: ds(2, 3, 330), paused: null, speed: ds(4, 3, 255), friNote: "" },
-    { wk: 12, block: "Block 3 · Deload", rpe: "6", deload: true, top: ds(3, 2, 285), back: null, paused: null, speed: null, friNote: "Deload: no speed pulls; squats unchanged." },
-    { wk: 13, block: B4, rpe: "9", deload: false, top: ds(1, 3, 365), back: ds(1, 3, 330), paused: null, speed: ds(3, 3, 255), friNote: "" },
-    { wk: 14, block: B4, rpe: "9", deload: false, top: ds(1, 2, 375), back: ds(1, 3, 330), paused: null, speed: null, friNote: "No speed pulls this week." },
-    { wk: 15, block: "Block 4 · Taper", rpe: "7", deload: false, top: ds(1, 2, 335), back: ds(1, 2, 300), paused: null, speed: null, friNote: "Taper: no pulls this Friday." },
-    { wk: 16, block: "Block 4 · TEST", rpe: "9.5", deload: false, top: ds(1, 3, 365), back: null, paused: null, speed: null, friNote: "Test week: no pulls Friday." }
+    /* 12/13: deload dropped from Mon 12/14; whole plan from here on moved one week earlier. Holiday notes stay on the 12/25 and 1/1 Fridays. */
+    { wk: 4, block: B2, rpe: "8.5", deload: false, top: ds(1, 4, 335), back: ds(1, 4, 300), paused: ds(1, 4, 280), speed: ds(5, 3, 235), friNote: "" },
+    { wk: 5, block: B2, rpe: "8.5", deload: false, top: ds(1, 4, 340), back: ds(1, 4, 305), paused: ds(1, 4, 285), speed: ds(5, 3, 240), friNote: "Christmas: move Friday to Thu Dec 24 or Sat Dec 26." },
+    { wk: 6, block: B2, rpe: "8.5", deload: false, top: ds(1, 4, 345), back: ds(1, 4, 310), paused: ds(1, 4, 290), speed: ds(5, 3, 240), friNote: "New Year's Day: move Friday to Thu Dec 31 or Sat Jan 2." },
+    { wk: 7, block: "Block 2 · Deload", rpe: "6", deload: true, top: ds(3, 3, 275), back: null, paused: null, speed: null, friNote: "Deload: no speed pulls; squats unchanged." },
+    { wk: 8, block: B3, rpe: "9", deload: false, top: ds(1, 3, 355), back: ds(2, 3, 320), paused: null, speed: ds(4, 3, 250), friNote: "" },
+    { wk: 9, block: B3, rpe: "9", deload: false, top: ds(1, 3, 360), back: ds(2, 3, 325), paused: null, speed: ds(4, 3, 250), friNote: "" },
+    { wk: 10, block: B3, rpe: "9", deload: false, top: ds(1, 3, 365), back: ds(2, 3, 330), paused: null, speed: ds(4, 3, 255), friNote: "" },
+    { wk: 11, block: "Block 3 · Deload", rpe: "6", deload: true, top: ds(3, 2, 285), back: null, paused: null, speed: null, friNote: "Deload: no speed pulls; squats unchanged." },
+    { wk: 12, block: B4, rpe: "9", deload: false, top: ds(1, 3, 365), back: ds(1, 3, 330), paused: null, speed: ds(3, 3, 255), friNote: "" },
+    { wk: 13, block: B4, rpe: "9", deload: false, top: ds(1, 2, 375), back: ds(1, 3, 330), paused: null, speed: null, friNote: "No speed pulls this week." },
+    { wk: 14, block: "Block 4 · Taper", rpe: "7", deload: false, top: ds(1, 2, 335), back: ds(1, 2, 300), paused: null, speed: null, friNote: "Taper: no pulls this Friday." },
+    { wk: 15, block: "Block 4 · TEST", rpe: "9.5", deload: false, top: ds(1, 3, 365), back: null, paused: null, speed: null, friNote: "Test week: no pulls Friday." }
   ];
 
+
   var DL_PHASES = [
-    { name: "Phase 2 · Hold through the cut", until: Date.UTC(2027, 6, 5),
+    { name: "Phase 2 · Hold through the cut", until: Date.UTC(2027, 5, 28),
       mon: "Top set ×3 at 350–365 (RPE ≤8.5) + 1 back-off ×3 at 90%. Add 5 lb only if the top set is RPE ≤8. No max attempts in June; the last 2 weeks before Jul 4, 2 sets total.",
       fri: "Speed pulls 3×3 @ ~255, straps.", target: "Keep 365×3 · stretch 375×3 ~late May",
       top: ["3"], back: ["3"], speedW: "240", speed: ["3", "3", "3"] },
-    { name: "Phase 3 · Push at maintenance/surplus", until: Date.UTC(2027, 9, 4),
+    { name: "Phase 3 · Push at maintenance/surplus", until: Date.UTC(2027, 8, 27),
       mon: "3 weeks up + 1 deload. 5s → 4s → 3s, +5–10 lb/wk while RPE ≤8.5, then 2 back-offs at 90%. Test a triple every 2nd block.",
-      fri: "Speed pulls 6×3 at 70–75% of Monday, straps.", target: "380×3 ~mid Aug · 390×3 ~early Oct",
+      fri: "Speed pulls 6×3 at 70–75% of Monday, straps.", target: "380×3 ~early Aug · 390×3 ~late Sep",
       top: ["5"], back: ["5", "5"], speedW: "", speed: ["3", "3", "3", "3", "3", "3"] },
     { name: "Phase 4 · Peak to 405×3", until: Infinity,
       mon: "3 weeks of doubles/triples at 90–95% → 1-week taper → test. Stalled 2 blocks → 4 weeks of 5×5 at ~80%, then peak again.",
@@ -80,8 +81,8 @@
         rowLabel: w.deload ? "Deload" : "Top", warmup: dlLadder(w.top.w, w.deload),
         weight: String(w.top.w), weightLabel: "TOTAL", setTargets: dlTargets(w.top),
         info: "Week " + w.wk + " · " + w.block + ". All reps at or under RPE " + w.rpe + " → next week's weight. Top set 1.5+ RPE under the cap → add an extra 5 lb. Missed rep or over the cap → repeat this weight. Pain over 3/10 or a bad week → skip the top set, back-offs only." +
-          (w.wk === 14 ? " If 375×2 is RPE ≤8, test 375×3 on Mar 8." : "") +
-          (w.wk === 16 ? " Test day. Short of 365×3? 365×2 or an AMRAP at 345 for 5+ still counts as on track." : "")
+          (w.wk === 13 ? " If 375×2 is RPE ≤8, test 375×3 on Mar 1." : "") +
+          (w.wk === 15 ? " Test day. Short of 365×3? 365×2 or an AMRAP at 345 for 5+ still counts as on track." : "")
       }];
       if (w.back) mon.push({ id: "mon-dl-backoff", name: "Deadlift back-offs", scheme: dlSetText(w.back) + " · straps", rowLabel: "Back-off",
         weight: String(w.back.w), weightLabel: "TOTAL", setTargets: dlTargets(w.back),
@@ -135,8 +136,8 @@
   function isDeloadWeek(iso) {
     var wk = dlWeekNum(iso);
     if (wk <= DL_WEEKS.length) return !!DL_WEEKS[wk - 1].deload;
-    /* later phases: 3 weeks up + 1 deload, counted from week 17 (Mar 9, 2027) */
-    return (wk - 16) % 4 === 0;
+    /* later phases: 3 weeks up + 1 deload, counted from week 16 (Mar 8, 2027) */
+    return (wk - 15) % 4 === 0;
   }
 
   function dayExercises(dayId, iso) {

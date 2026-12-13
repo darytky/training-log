@@ -118,7 +118,9 @@
     if (!S) S = { v: 1, dayId: defaultDay(), drafts: {}, history: [] };
     if (!dayMeta(S.dayId) || !S.dayId) S.dayId = defaultDay();
     migrateDrafts();
+    migrateShiftedDeload();
     refreshPristine();
+    TP.DAY_META.forEach(function (m) { ensureDraftEntries(m.id); });
     save();
   }
   function curDraft() { return S.drafts[S.dayId]; }
@@ -185,10 +187,42 @@
     toast("Archived. New session loaded with next weights.");
   }
 
+  /* Create draft entries for lifts that the current date's program has but the draft lacks
+     (e.g. back-offs/paused pulls when a Monday draft moves from a deload week to a normal week),
+     and pad set rows so every card can render. */
+  function ensureDraftEntries(dayId) {
+    var d = S.drafts[dayId];
+    if (!d) { rebuild(dayId, planDate(dayId)); return; }
+    if (!d.ex) d.ex = {};
+    var iso = d.date || planDate(dayId), fresh = null;
+    TP.dayExercises(dayId, iso).forEach(function (e) {
+      var st = d.ex[e.id];
+      if (!st) {
+        if (!fresh) fresh = TP.freshDraft(dayId, iso, allRows());
+        d.ex[e.id] = fresh.ex[e.id];
+        return;
+      }
+      st.reps = st.reps || []; st.done = st.done || [];
+      if (st.w == null) st.w = "";
+      while (st.reps.length < e.setTargets.length) st.reps.push("");
+      while (st.done.length < st.reps.length) st.done.push(false);
+    });
+  }
+  /* 12/13 plan shift: 12/14 is no longer a deload. A touched Monday draft still showing the old
+     untouched deload prefill (255, no reps) gets the new prescription; anything he typed stays. */
+  function migrateShiftedDeload() {
+    var d = S.drafts.lowerA;
+    if (!d || !d.touched || !d.ex || !d.ex["mon-deadlift"] || d.date !== "2026-12-14") return;
+    var st = d.ex["mon-deadlift"];
+    if (String(st.w || "").trim() !== "255") return;
+    if ((st.reps || []).some(function (r) { return String(r).trim() !== ""; })) return;
+    var fresh = TP.freshDraft("lowerA", d.date, allRows());
+    d.ex["mon-deadlift"] = fresh.ex["mon-deadlift"];
+  }
   function setDate(v) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return;
     var d = curDraft();
-    if (d.touched) { d.date = v; save(); render(); }
+    if (d.touched) { d.date = v; ensureDraftEntries(S.dayId); save(); render(); }
     else { rebuild(S.dayId, v); save(); render(); }
   }
 
@@ -197,6 +231,7 @@
     var app = document.getElementById("app");
     var scroll = window.scrollY;
     app.textContent = "";
+    ensureDraftEntries(S.dayId);
     var meta = dayMeta(S.dayId), d = curDraft();
     var exs = TP.dayExercises(S.dayId, d.date);
 
