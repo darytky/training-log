@@ -12,9 +12,9 @@
     { wk: 2, block: B1, rpe: "8", deload: false, top: ds(1, 5, 305), back: ds(1, 5, 275), paused: ds(1, 5, 255), speed: ds(6, 3, 220), friNote: "" },
     { wk: 3, block: B1, rpe: "8", deload: false, top: ds(1, 5, 310), back: ds(1, 5, 280), paused: ds(1, 5, 260), speed: ds(6, 3, 225), friNote: "" },
     /* 12/13: deload dropped from Mon 12/14; whole plan from here on moved one week earlier. Holiday notes stay on the 12/25 and 1/1 Fridays. */
-    { wk: 4, block: B2, rpe: "8.5", deload: false, top: ds(1, 4, 335), back: ds(1, 4, 300), paused: ds(1, 4, 280), speed: ds(5, 3, 235), friNote: "" },
-    { wk: 5, block: B2, rpe: "8.5", deload: false, top: ds(1, 4, 340), back: ds(1, 4, 305), paused: ds(1, 4, 285), speed: ds(5, 3, 240), friNote: "Christmas: move Friday to Thu Dec 24 or Sat Dec 26." },
-    { wk: 6, block: B2, rpe: "8.5", deload: false, top: ds(1, 4, 345), back: ds(1, 4, 310), paused: ds(1, 4, 290), speed: ds(5, 3, 240), friNote: "New Year's Day: move Friday to Thu Dec 31 or Sat Jan 2." },
+    { wk: 4, block: B2, rpe: "8.5", deload: false, top: ds(1, 4, 335), back: ds(1, 4, 300), paused: ds(1, 4, 280), speed: ds(4, 3, 235), friNote: "" },
+    { wk: 5, block: B2, rpe: "8.5", deload: false, top: ds(1, 4, 340), back: ds(1, 4, 305), paused: ds(1, 4, 285), speed: ds(4, 3, 240), friNote: "Christmas: move Friday to Thu Dec 24 or Sat Dec 26." },
+    { wk: 6, block: B2, rpe: "8.5", deload: false, top: ds(1, 4, 345), back: ds(1, 4, 310), paused: ds(1, 4, 290), speed: ds(4, 3, 240), friNote: "New Year's Day: move Friday to Thu Dec 31 or Sat Jan 2." },
     { wk: 7, block: "Block 2 · Deload", rpe: "6", deload: true, top: ds(3, 3, 275), back: null, paused: null, speed: null, friNote: "Deload: no speed pulls; squats unchanged." },
     { wk: 8, block: B3, rpe: "9", deload: false, top: ds(1, 3, 355), back: ds(2, 3, 320), paused: null, speed: ds(4, 3, 250), friNote: "" },
     { wk: 9, block: B3, rpe: "9", deload: false, top: ds(1, 3, 360), back: ds(2, 3, 325), paused: null, speed: ds(4, 3, 250), friNote: "" },
@@ -82,10 +82,7 @@
       }];
       if (w.back) mon.push({ id: "mon-dl-backoff", name: "Deadlift back-offs", scheme: dlSetText(w.back) + " · straps", rowLabel: "Back-off",
         weight: String(w.back.w), weightLabel: "TOTAL", setTargets: dlTargets(w.back),
-        info: "RPE ≤8, straps for the elbow." + (w.paused ? " Blocks 1–2: the 2nd back-off is swapped for the paused deadlift." : "") });
-      if (w.paused) mon.push({ id: "mon-dl-paused", name: "Paused deadlift", scheme: dlSetText(w.paused) + " · 2 s pause", rowLabel: "Paused",
-        weight: String(w.paused.w), weightLabel: "TOTAL", setTargets: dlTargets(w.paused),
-        info: "Straps. Back-off weight minus 20 lb. Pause 2 s just below the knee." });
+        info: "RPE ≤8, straps for the elbow." });
       var fri = [];
       if (w.speed) fri.push({ id: "fri-deadlift", name: "Deadlift speed pulls", scheme: dlSetText(w.speed) + " · fast", rowLabel: "Speed",
         weight: String(w.speed.w), weightLabel: "TOTAL", setTargets: dlTargets(w.speed),
@@ -115,6 +112,14 @@
     function r(id, name) { return { id: id, name: name, scheme: "3×10", rehab: true, weight: "", weightLabel: "lb", setTargets: ["10", "10", "10"], info: "" }; }
     return [r("rehab-calf", "DB calf raise"), r("rehab-forearm", "DB forearm curl"), r("rehab-cable", "Cable reach-across")];
   }
+  /* New program from Wed 12/16/2026: calves and forearms 2 sets; reach-across removed. */
+  var NEW_PROGRAM_FROM = "2026-12-16";
+  function calvesForearms(calves) {
+    var out = [];
+    if (calves) out.push({ id: "rehab-calf", name: "DB calf raise", scheme: "2×10", rehab: true, weight: "", weightLabel: "lb", setTargets: ["10", "10"], info: "" });
+    out.push({ id: "rehab-forearm", name: "DB forearm curl", scheme: "2×10", rehab: true, weight: "", weightLabel: "lb", setTargets: ["10", "10"], info: "" });
+    return out;
+  }
   function ex(id, name, scheme, targets, info, extra) {
     var o = { id: id, name: name, scheme: scheme, weight: "", weightLabel: "lb", setTargets: targets, info: info || "" };
     if (extra) for (var k in extra) o[k] = extra[k];
@@ -123,7 +128,7 @@
   function rep(n, v) { var o = []; for (var i = 0; i < n; i++) o.push(v); return o; }
 
   var DAY_META = [
-    { id: "lowerA", short: "MON", dow: 1, title: "Lower A · Heavy Pull", copy: "Mon Lower A", cardio: false, notes: "Straps on back-offs and paused pulls. Warm-up ladder is on the deadlift card." },
+    { id: "lowerA", short: "MON", dow: 1, title: "Lower A · Heavy Pull", copy: "Mon Lower A", cardio: false, notes: "Straps on back-offs. Warm-up ladder is on the deadlift card." },
     { id: "upperA", short: "WED", dow: 3, title: "Upper A · Upper Chest Heavy", copy: "Wed Upper A", cardio: true, notes: "Then 30–45 min on the StairMaster, conversational pace." },
     { id: "lowerB", short: "FRI", dow: 5, title: "Lower B · Volume", copy: "Fri Lower B", cardio: true, notes: "Keep this at about 70–75%. Do not turn it into a second heavy day. Optional 20 min easy cardio after, if you feel good." },
     { id: "upperB", short: "SAT", dow: 6, title: "Upper B · Delts, Arms & Upper Chest", copy: "Sat Upper B", cardio: true, notes: "Then 30–45 min on the StairMaster, conversational pace." }
@@ -136,9 +141,9 @@
     return (wk - 15) % 4 === 0;
   }
 
-  function dayExercises(dayId, iso) {
+  function oldDayExercises(dayId, iso) {
     var dl = dlTemplates(iso);
-        if (dayId === "lowerA") return dl.mon.concat([
+    if (dayId === "lowerA") return dl.mon.concat([
       ex("mon-squat", "Barbell back squat", "3×5 @ 135 · RPE 6–7", rep(3, "5"),
         "Monday squat after the deadlift work: 3×5 at 135 lb, RPE 6–7, every week including deadlift deload weeks. Monday and Friday share the same squat weight. Hold 135 for 3 full weeks (Mon 12/14 through Fri 1/1). From Mon 1/4, add 5 lb when all reps are hit, round plates only.", { weightLabel: "TOTAL" }),
       ex("mon-nordics", "Assisted Nordic curls", "3×5–8", rep(3, "5–8"), "3×5–8. Hamstrings to support the deadlift. Weight is assistance."),
@@ -167,6 +172,41 @@
       ex("sat-preacher-curl", "Preacher curl", "3×10", rep(3, "10")),
       ex("sat-reverse-fly", "Machine reverse fly", "3×15", rep(3, "15"))
     ].concat(rehab());
+  }
+
+  function newDayExercises(dayId, iso) {
+    var dl = dlTemplates(iso);
+    if (dayId === "lowerA") return dl.mon.concat([
+      ex("mon-squat", "Barbell back squat", "3×5 @ 135 · RPE 6–7", rep(3, "5"), "", { weightLabel: "TOTAL" }),
+      ex("mon-nordics", "Assisted Nordic curls", "3×5–8", rep(3, "5–8"), ""),
+      ex("mon-cable-lateral", "Cable lateral raise", "4×12–15", rep(4, "12–15"), ""),
+      ex("mon-preacher-curl", "Preacher curl", "3×10–12", rep(3, "10–12"), "")
+    ], calvesForearms(true));
+    if (dayId === "upperA") return [
+      ex("wed-incline-press", "Incline DB press", "4×6–10", rep(4, "6–10"), ""),
+      ex("wed-incline-machine", "Incline machine bench", "4×8", rep(4, "8"), ""),
+      ex("wed-machine-lateral", "Machine lateral raise", "4×12–15", rep(4, "12–15"), ""),
+      ex("wed-reverse-fly", "Machine reverse fly", "3×15", rep(3, "15"), ""),
+      ex("wed-pullover", "Pullover machine", "3×10–12", rep(3, "10–12"), "")
+    ].concat(calvesForearms(false));
+    if (dayId === "lowerB") return dl.fri.concat([
+      ex("fri-squat", "Barbell back squat", "4×5 @ 135 · RPE ~7", rep(4, "5"), "", { weightLabel: "TOTAL" }),
+      ex("fri-nordics", "Assisted Nordic curls", "3×5–8", rep(3, "5–8"), ""),
+      ex("fri-machine-lateral", "Machine lateral raise", "4×12–15", rep(4, "12–15"), "")
+    ], calvesForearms(true));
+    return [
+      ex("sat-incline-machine", "Incline machine bench", "4×6–8", rep(4, "6–8"), ""),
+      ex("sat-incline-db2", "Incline DB press", "4×10–12", rep(4, "10–12"), ""),
+      ex("sat-cable-lateral", "Cable lateral raise", "4×12–15", rep(4, "12–15"), ""),
+      ex("sat-pullover", "Pullover machine", "4×10–12", rep(4, "10–12"), ""),
+      ex("sat-db-curl", "DB curl", "4×10", rep(4, "10"), "")
+    ].concat(calvesForearms(false));
+  }
+
+  /* Dates before Wed 12/16/2026 keep the previous program, so past drafts and sessions stay as they were. */
+  function dayExercises(dayId, iso) {
+    if (iso && String(iso) < NEW_PROGRAM_FROM) return oldDayExercises(dayId, iso);
+    return newDayExercises(dayId, iso);
   }
 
   function dayGuidance(dayId, iso) {
