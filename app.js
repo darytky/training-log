@@ -110,10 +110,27 @@
       });
     });
   }
+  /* Any typed reps, ticked sets, typed weight or cardio minutes count as entered, even if touched was never set. */
+  function draftHasInput(d) {
+    if (!d) return false;
+    if (d.touched) return true;
+    if (d.cardio && String(d.cardio.min || "").trim() !== "") return true;
+    var ex = d.ex || {};
+    return Object.keys(ex).some(function (k) {
+      var st = ex[k] || {};
+      return (st.reps || []).some(function (r) { return String(r == null ? "" : r).trim() !== ""; }) || (st.done || []).some(Boolean);
+    });
+  }
   function refreshPristine() {
     TP.DAY_META.forEach(function (m) {
       var d = S.drafts[m.id];
-      if (!d || !d.touched) rebuild(m.id, planDate(m.id));
+      if (draftHasInput(d)) return;
+      /* keep the existing object when the fresh plan is identical, so on-screen inputs stay bound to it */
+      if (d) {
+        var fresh = TP.freshDraft(m.id, planDate(m.id), allRows());
+        if (JSON.stringify(fresh) === JSON.stringify(d)) return;
+      }
+      rebuild(m.id, planDate(m.id));
     });
   }
   function init() {
@@ -632,7 +649,7 @@
   function setDate(v) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return;
     var d = curDraft();
-    if (d.touched) { d.date = v; ensureDraftEntries(S.dayId); save(); render(); }
+    if (draftHasInput(d)) { d.date = v; ensureDraftEntries(S.dayId); save(); render(); }
     else { rebuild(S.dayId, v); save(); render(); }
   }
 
@@ -659,7 +676,7 @@
         onclick: function () {
           S.dayId = m.id;
           var dd = S.drafts[m.id];
-          if (!dd.touched) rebuild(m.id, planDate(m.id));
+          if (!draftHasInput(dd)) rebuild(m.id, planDate(m.id));
           save(); render(); window.scrollTo(0, 0);
         }
       }, [document.createTextNode(m.short), h("small", { text: m.title.split(" · ")[0] })]));
@@ -694,7 +711,7 @@
     fbWrap.hidden = true;
 
     app.appendChild(h("div", { class: "actions" }, [
-      h("button", { class: "btn pri", type: "button", text: "Copy for bot", onclick: function () { copyText(exportText(d.date, S.dayId, d), fb); } }),
+      h("button", { class: "btn pri", type: "button", text: "Copy for bot", onclick: function () { var cd = curDraft(); copyText(exportText(cd.date, S.dayId, cd), fb); } }),
       fbWrap,
       h("button", { class: "btn", type: "button", text: "Finish / new session", onclick: finishSession })
     ]));
@@ -708,10 +725,16 @@
     window.scrollTo(0, scroll);
   }
 
+  /* Live entry for a lift in the current draft (never a captured object that may have been replaced). */
+  function liveSt(exId, fallback) {
+    var d = curDraft();
+    if (d && d.ex && d.ex[exId]) return d.ex[exId];
+    return fallback;
+  }
   function exCard(e, d) {
     var st = d.ex[e.id];
     var w = h("input", { type: "text", inputmode: "decimal", value: st.w, placeholder: "lb", "aria-label": e.name + " weight", autocomplete: "off" });
-    w.addEventListener("input", function () { st.w = w.value; touch(); save(); });
+    w.addEventListener("input", function () { liveSt(e.id, st).w = w.value; touch(); save(); });
     var card = h("div", { class: "card", "data-ex": e.id }, [
       h("div", { class: "chead" }, [
         h("div", null, [h("div", { class: "cname", text: e.name }), h("div", { class: "cscheme", text: e.scheme })].concat(e.warmup ? [h("div", { class: "cscheme", text: "Warm-up: " + e.warmup })] : [])),
@@ -723,9 +746,11 @@
     card.appendChild(timerRow(e.id, e.name));
     e.setTargets.forEach(function (target, i) {
       var reps = h("input", { type: "text", inputmode: "numeric", value: st.reps[i] || "", placeholder: target, "aria-label": e.name + " set " + (i + 1) + " reps", autocomplete: "off", id: "rep-" + e.id + "-" + i });
+      var stRendered = st;
       var chk = h("button", { type: "button", class: "chk" + (st.done[i] ? " on" : ""), "aria-label": "Set " + (i + 1) + " done", "aria-pressed": st.done[i] ? "true" : "false", text: "✓" });
-      reps.addEventListener("input", function () { st.reps[i] = reps.value; touch(); save(); if (String(reps.value).trim() !== "") autoStartClock(); });
+      reps.addEventListener("input", function () { liveSt(e.id, st).reps[i] = reps.value; touch(); save(); if (String(reps.value).trim() !== "") autoStartClock(); });
       chk.addEventListener("click", function () {
+        var st = liveSt(e.id, stRendered);
         st.done[i] = !st.done[i];
         if (st.done[i] && String(st.reps[i] || "").trim() === "") {
           var m = String(target).replace(/[–—]/g, "-").split("-");
@@ -745,8 +770,8 @@
   function cardioCard(d) {
     var sel = h("select", { "aria-label": "Cardio type" }, ["StairMaster", "Rower", "Other"].map(function (t) { var o = h("option", { value: t, text: t }); if (d.cardio.type === t) o.selected = true; return o; }));
     var min = h("input", { type: "text", inputmode: "numeric", value: d.cardio.min, placeholder: "minutes", "aria-label": "Cardio minutes", autocomplete: "off" });
-    sel.addEventListener("change", function () { d.cardio.type = sel.value; touch(); save(); });
-    min.addEventListener("input", function () { d.cardio.min = min.value; touch(); save(); });
+    sel.addEventListener("change", function () { curDraft().cardio.type = sel.value; touch(); save(); });
+    min.addEventListener("input", function () { curDraft().cardio.min = min.value; touch(); save(); });
     return h("div", { class: "card cardio", "data-ex": "cardio" }, [h("div", { class: "chead" }, [h("div", { class: "cname", text: "Cardio" })]), lastLine(TP.lastCardioLine(allCardio(), d.date)), h("div", { class: "row" }, [sel, min])]);
   }
 
@@ -1047,8 +1072,10 @@
   document.addEventListener("visibilitychange", function () {
     if (document.visibilityState === "visible") {
       var before = JSON.stringify(S.drafts);
+      var refs = TP.DAY_META.map(function (m) { return S.drafts[m.id]; });
       refreshPristine();
-      if (JSON.stringify(S.drafts) !== before) { save(); render(); }
+      var replaced = TP.DAY_META.some(function (m, i) { return S.drafts[m.id] !== refs[i]; });
+      if (replaced || JSON.stringify(S.drafts) !== before) { save(); render(); }
     } else save();
   });
   window.addEventListener("pagehide", save);
