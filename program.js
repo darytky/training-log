@@ -183,8 +183,8 @@
       ex("mon-preacher-curl", "Preacher curl", "3×10–12", rep(3, "10–12"), "")
     ], calvesForearms(true));
     if (dayId === "upperA") return [
-      ex("wed-incline-press", "Incline DB press", "4×6–10", rep(4, "6–10"), ""),
-      ex("wed-incline-machine", "Incline machine bench", "4×8", rep(4, "8"), ""),
+      ex("wed-incline-press", "Incline DB press", "4×6–8", rep(4, "6–8"), ""),
+      ex("wed-incline-machine", "Incline machine bench", "4×10–12", rep(4, "10–12"), ""),
       ex("wed-machine-lateral", "Machine lateral raise", "4×12–15", rep(4, "12–15"), ""),
       ex("wed-reverse-fly", "Machine reverse fly", "3×15", rep(3, "15"), ""),
       ex("wed-pullover", "Pullover machine", "3×10–12", rep(3, "10–12"), "")
@@ -248,7 +248,26 @@
     if (n === "incline machine press") n = "incline machine bench";
     return n;
   }
+  /* 12/15: Wed and Sat incline presses are heavy/light variants tracked separately.
+     A history row belongs to a variant by its card id; rows without an id go by the weekday of their date (Wed / Sat). */
+  var VARIANTS = { "wed-incline-press": 1, "sat-incline-db2": 1, "wed-incline-machine": 1, "sat-incline-machine": 1 };
+  var VARIANT_IDS = {
+    "incline db press": { 3: "wed-incline-press", 6: "sat-incline-db2" },
+    "incline machine bench": { 3: "wed-incline-machine", 6: "sat-incline-machine" }
+  };
+  function rowVariant(row) {
+    if (row.ex && VARIANTS[row.ex]) return row.ex;
+    var byDow = VARIANT_IDS[normExName(row.exercise)];
+    if (!byDow) return null;
+    if (row.ex && /^(wed|sat)-/.test(row.ex)) return row.ex;
+    /* Upper A done on Tue 12/8 (not Wed): its incline machine row has no card id. */
+    if (row.date === "2026-12-08" && normExName(row.exercise) === "incline machine bench") return "wed-incline-machine";
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(row.date));
+    if (!m) return null;
+    return byDow[new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).getUTCDay()] || null;
+  }
   function lastHistForName(rows, name, needWeight, exId) {
+    if (exId && VARIANTS[exId]) return lastHistForVariant(rows, exId, needWeight);
     var key = normExName(name), best = null, bestEx = null;
     for (var i = 0; i < rows.length; i++) {
       var row = rows[i];
@@ -258,6 +277,16 @@
       if (exId && row.ex === exId && (!bestEx || row.date > bestEx.date)) bestEx = row;
     }
     return bestEx || best;
+  }
+  function lastHistForVariant(rows, exId, needWeight) {
+    var best = null;
+    for (var i = 0; i < rows.length; i++) {
+      var row = rows[i];
+      if (rowVariant(row) !== exId) continue;
+      if (needWeight && parseNum(row.weight) == null) continue;
+      if (!best || row.date > best.date) best = row;
+    }
+    return best;
   }
   function parseRepList(reps, sets) {
     var t = String(reps == null ? "" : reps).trim();
@@ -307,7 +336,17 @@
     "rehab-calf": { weight: "60", asOf: "2026-12-12" },
     "rehab-forearm": { weight: "20", asOf: "2026-12-12" },
     "rehab-cable": { weight: "30", asOf: "2026-12-12" },
-    "wed-cable-lateral": { weight: "20", asOf: "2026-12-12" }
+    "wed-cable-lateral": { weight: "20", asOf: "2026-12-12" },
+    /* 12/15: heavy/light incline variants, each seeded until that variant is logged on/after 12/16. */
+    "wed-incline-press": { weight: "70", asOf: "2026-12-16" },
+    "sat-incline-db2": { weight: "65", asOf: "2026-12-16" },
+    "wed-incline-machine": { weight: "65", asOf: "2026-12-16" },
+    "sat-incline-machine": { weight: "75", asOf: "2026-12-16" },
+    /* 12/15: 12/14 laterals were cable 20/side 4x15 (saved on the phone as machine lateral); machine lateral is 60. */
+    "wed-machine-lateral": { weight: "60", asOf: "2026-12-16" },
+    "fri-machine-lateral": { weight: "60", asOf: "2026-12-16" },
+    "mon-cable-lateral": { weight: "30", asOf: "2026-12-16" },
+    "sat-cable-lateral": { weight: "30", asOf: "2026-12-16" }
   };
 
   function suggestedWeight(e, rows) {
@@ -362,11 +401,12 @@
     return m ? (+m[1]) + "/" + (+m[2]) : String(iso);
   }
   /* Most recent session of the same lift (matched by name across days) strictly before iso. */
-  function lastSessionLine(rows, name, iso) {
+  function lastSessionLine(rows, name, iso, exId) {
     var prior = rows.filter(function (r) { return r.date < iso; });
-    var last = lastHistForName(prior, name, false, null);
+    var variant = exId && VARIANTS[exId] ? exId : null;
+    var last = variant ? lastHistForVariant(prior, variant, false) : lastHistForName(prior, name, false, null);
     if (!last) return "";
-    var same = prior.filter(function (r) { return r.date === last.date && normExName(r.exercise) === normExName(name); });
+    var same = prior.filter(function (r) { return r.date === last.date && (variant ? rowVariant(r) === variant : normExName(r.exercise) === normExName(name)); });
     var reps = [], weights = [];
     same.forEach(function (r) {
       var rl = parseRepList(r.reps, r.sets);
