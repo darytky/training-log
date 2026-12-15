@@ -714,7 +714,7 @@
     w.addEventListener("input", function () { st.w = w.value; touch(); save(); });
     var card = h("div", { class: "card", "data-ex": e.id }, [
       h("div", { class: "chead" }, [
-        h("div", null, [h("div", { class: "cname", text: e.name }), h("div", { class: "cscheme", text: e.scheme })]),
+        h("div", null, [h("div", { class: "cname", text: e.name }), h("div", { class: "cscheme", text: e.scheme })].concat(e.warmup ? [h("div", { class: "cscheme", text: "Warm-up: " + e.warmup })] : [])),
         h("div", { class: "wbox" }, [w, h("span", { text: "lb" })])
       ])
     ]);
