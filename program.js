@@ -61,12 +61,8 @@
   }
 
   function dlLadder(top, deload) {
-    var steps = ["Bar×10", "135×5", "185×3", "225×2"];
-    if (!deload) {
-      if (top > 300) steps.push("275×1");
-      if (top >= 335) steps.push("315×1");
-      if (top >= 380) steps.push("345×1");
-    }
+    var steps = ["135×5", "225×3"];
+    if (!deload && top > 300) steps.push("275×1");
     return steps.join(" · ");
   }
   function dlSetText(s) { return s.sets === 1 ? s.w + "×" + s.reps : s.sets + "×" + s.reps + " @ " + s.w; }
@@ -103,7 +99,7 @@
       label: p.name,
       friNote: "",
       mon: [
-        { id: "mon-deadlift", name: "Deadlift", scheme: p.name, rowLabel: "Top", warmup: "Bar×10 · 135×5 · 185×3 · 225×2 · 275×1 · 315×1",
+        { id: "mon-deadlift", name: "Deadlift", scheme: p.name, rowLabel: "Top", warmup: "135×5 · 225×3 · 275×1",
           weight: "", weightLabel: "TOTAL", setTargets: p.top, info: p.mon + " Target: " + p.target + "." },
         { id: "mon-dl-backoff", name: "Deadlift back-offs", scheme: "90% · straps", rowLabel: "Back-off",
           weight: "", weightLabel: "TOTAL", setTargets: p.back, info: "RPE ≤8, straps for the elbow." }
