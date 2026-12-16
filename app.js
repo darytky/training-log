@@ -367,6 +367,12 @@
     { label: "Cable lateral raise", match: "cable lateral raise" },
     { label: "Machine lateral raise", match: "machine lateral raise" }
   ];
+  /* Deadlift top-set chart only: skip speed/volume form work (225 lb 5x5 days, speed pulls). Data itself is untouched. */
+  function isDlSpeedWork(r, w) {
+    if (w === 225) return true;
+    if (r.ex === "fri-deadlift") return true;
+    return /speed/.test(String(r.exercise || "").toLowerCase()) || /\bspeed\b/.test(String(r.notes || "").toLowerCase());
+  }
   function liftPoints(match) {
     var byDate = {};
     allSessions().forEach(function (se) {
@@ -374,6 +380,7 @@
         if (TP.normExName(r.exercise) !== match) return;
         var w = topWeightOf(r);
         if (w == null) return;
+        if (match === "deadlift" && isDlSpeedWork(r, w)) return;
         if (!byDate[se.date] || w > byDate[se.date].value) byDate[se.date] = { value: w, reps: repsText(r) };
       });
     });
@@ -383,7 +390,7 @@
       (TP.OLD_HISTORY || []).forEach(function (r) {
         if (TP.normExName(r.exercise) !== "deadlift" || r.date >= firstCur || byDate[r.date]) return;
         var w = TP.parseNum(r.weight);
-        if (w == null) return;
+        if (w == null || isDlSpeedWork(r, w)) return;
         byDate[r.date] = { value: w, reps: repsText(r), old: true, approx: r.approx };
       });
     }
