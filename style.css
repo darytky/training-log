@@ -107,6 +107,10 @@ textarea{font-size:14px;min-height:110px;font-family:ui-monospace,Menlo,monospac
 .wlegend{display:flex;gap:16px;font-size:12px;color:var(--dim);margin:2px 0 2px 36px}
 .lg-dot::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--amber);margin-right:6px}
 .lg-avg::before{content:"";display:inline-block;width:16px;height:3px;border-radius:2px;background:#7FB2FF;margin-right:6px;vertical-align:middle}
+.cgoal{fill:none;stroke:rgba(244,241,232,.5);stroke-width:1.8;stroke-dasharray:5 4;stroke-linejoin:round}
+.cgoaldot{fill:rgba(244,241,232,.6)}
+.cgoallbl{fill:rgba(244,241,232,.7)}
+.lg-goal::before{content:"";display:inline-block;width:16px;height:0;border-top:2px dashed rgba(244,241,232,.6);margin-right:6px;vertical-align:middle}
 .wentry-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
 .wentry-head .ptitle{margin:0}
 .wentry-row{display:flex;align-items:center;gap:8px}

@@ -887,6 +887,22 @@
     if (se.cardio && TP.parseNum(se.cardio.min) != null) parts.push("Cardio " + (se.cardio.type || "Cardio") + " " + se.cardio.min + " min");
     return se.date + " " + (se.old ? (se.letter ? "Day " + se.letter : "Workout") : dayMeta(se.dayId).copy) + ": " + (parts.length ? parts.join("; ") : "no sets entered");
   }
+  /* Weight-loss goal path for the Weight tab chart: [date, lb], joined by straight lines. Edit here to change the goal. */
+  var WEIGHT_GOAL = [
+    ["2026-12-16", 196], ["2027-03-01", 182], ["2027-05-15", 176], ["2027-07-04", 175]
+  ];
+  var GOAL_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  function gFromSafe(xmin) { return Math.max(xmin, utcOf(WEIGHT_GOAL[0][0]).getTime()); }
+  function isoOfUTC(t) { return new Date(t).toISOString().slice(0, 10); }
+  function weightGoalAt(iso) {
+    var t = utcOf(iso).getTime(), G = WEIGHT_GOAL;
+    if (!G.length || t < utcOf(G[0][0]).getTime() || t > utcOf(G[G.length - 1][0]).getTime()) return null;
+    for (var i = 1; i < G.length; i++) {
+      var t0 = utcOf(G[i - 1][0]).getTime(), t1 = utcOf(G[i][0]).getTime();
+      if (t <= t1) return t1 === t0 ? G[i][1] : G[i - 1][1] + (G[i][1] - G[i - 1][1]) * (t - t0) / (t1 - t0);
+    }
+    return G[G.length - 1][1];
+  }
   /* ----- Weight tab ----- */
   function weightChart(list) {
     var W = 340, H = 170, L = 36, R = 12, Tp = 12, B = 24;
@@ -897,7 +913,24 @@
     var avgs = list.map(function (p) { return avgWindow(list, p.date); });
     var ys = list.map(function (p) { return p.value; });
     var xmin = Math.min.apply(null, xs), xmax = Math.max.apply(null, xs);
+    var lastLogged = xmax;
+    /* Goal: extend the x-axis to the next goal milestone after the latest weigh-in, and keep the goal line inside the y-range. */
+    var goalNext = null, goalPts = [];
+    /* next milestone after the latest weigh-in; if that is the goal's start point, use the one after it so the path is visible */
+    WEIGHT_GOAL.forEach(function (g, i) { if (!goalNext && utcOf(g[0]).getTime() > xmax) goalNext = (i === 0 && WEIGHT_GOAL.length > 1) ? WEIGHT_GOAL[1] : g; });
+    var goalEnd = goalNext ? utcOf(goalNext[0]).getTime() : xmax;
+    if (WEIGHT_GOAL.length) {
+      var gFrom = Math.max(xmin, utcOf(WEIGHT_GOAL[0][0]).getTime());
+      var gTo = Math.min(goalEnd, utcOf(WEIGHT_GOAL[WEIGHT_GOAL.length - 1][0]).getTime());
+      if (gFrom <= gTo) {
+        goalPts.push([gFrom, weightGoalAt(isoOfUTC(gFrom))]);
+        WEIGHT_GOAL.forEach(function (g) { var t = utcOf(g[0]).getTime(); if (t > gFrom && t < gTo) goalPts.push([t, g[1]]); });
+        if (gTo > gFrom) goalPts.push([gTo, weightGoalAt(isoOfUTC(gTo))]);
+      }
+    }
+    if (goalEnd > xmax) xmax = goalEnd;
     var ymin = Math.min.apply(null, ys), ymax = Math.max.apply(null, ys);
+    goalPts.forEach(function (g) { if (g[1] < ymin) ymin = g[1]; if (g[1] > ymax) ymax = g[1]; });
     if (ymin === ymax) { ymin -= 5; ymax += 5; }
     var padY = (ymax - ymin) * 0.15; ymin -= padY; ymax += padY;
     function X(t) { return xmax === xmin ? (L + W - R) / 2 : L + (t - xmin) / (xmax - xmin) * (W - L - R); }
@@ -909,7 +942,19 @@
     });
     if (list.length > 1) svg.appendChild(svgEl("polyline", { points: list.map(function (p, i) { return X(xs[i]).toFixed(1) + "," + Y(avgs[i]).toFixed(1); }).join(" "), class: "cavg" }));
     svg.appendChild(svgEl("text", { x: X(xmin), y: H - 6, "text-anchor": list.length > 1 ? "start" : "middle", class: "cax" }, mdOf(list[0].date)));
-    if (list.length > 1) svg.appendChild(svgEl("text", { x: X(xmax), y: H - 6, "text-anchor": "end", class: "cax" }, mdOf(list[list.length - 1].date)));
+    if (list.length > 1 || goalEnd > lastLogged) svg.appendChild(svgEl("text", { x: X(xmax), y: H - 6, "text-anchor": "end", class: "cax" }, mdOf(goalEnd > lastLogged ? isoOfUTC(goalEnd) : list[list.length - 1].date)));
+    if (goalPts.length > 1) {
+      svg.appendChild(svgEl("polyline", { points: goalPts.map(function (g) { return X(g[0]).toFixed(1) + "," + Y(g[1]).toFixed(1); }).join(" "), class: "cgoal" }));
+      goalPts.forEach(function (g, i) {
+        var isKnot = WEIGHT_GOAL.some(function (k) { return utcOf(k[0]).getTime() === g[0]; });
+        if (isKnot && g[0] > gFromSafe(xmin)) svg.appendChild(svgEl("circle", { cx: X(g[0]), cy: Y(g[1]), r: 2.5, class: "cgoaldot" }));
+      });
+    }
+    if (goalNext && goalPts.length > 1) {
+      var ge = goalPts[goalPts.length - 1];
+      var nd = utcOf(goalNext[0]);
+      svg.appendChild(svgEl("text", { x: X(ge[0]) - 2, y: Y(ge[1]) - 7, "text-anchor": "end", class: "cax cgoallbl" }, goalNext[1] + " by " + GOAL_MONTHS[nd.getUTCMonth()] + " " + nd.getUTCDate()));
+    }
     list.forEach(function (p, i) {
       var cx = X(xs[i]), cy = Y(p.value);
       svg.appendChild(svgEl("circle", { cx: cx, cy: cy, r: 4, class: "cdot" }));
@@ -917,7 +962,7 @@
       hit.addEventListener("click", function () { tip.textContent = mdOf(p.date) + " · " + p.value + " lb · 7-day avg " + r1(avgs[i]) + " lb"; });
       svg.appendChild(hit);
     });
-    var legend = h("div", { class: "wlegend" }, [h("span", { class: "lg-dot", text: "Daily" }), h("span", { class: "lg-avg", text: "7-day avg" })]);
+    var legend = h("div", { class: "wlegend" }, [h("span", { class: "lg-dot", text: "Daily" }), h("span", { class: "lg-avg", text: "7-day avg" }), goalPts.length ? h("span", { class: "lg-goal", text: "Goal" }) : null]);
     return h("div", null, [svg, legend, tip]);
   }
   function renderWeight(app) {
