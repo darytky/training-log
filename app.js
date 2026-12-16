@@ -889,7 +889,8 @@
   }
   /* Weight-loss goal path for the Weight tab chart: [date, lb], joined by straight lines. Edit here to change the goal. */
   var WEIGHT_GOAL = [
-    ["2026-12-16", 196], ["2027-03-01", 182], ["2027-05-15", 176], ["2027-07-04", 175]
+    ["2026-12-16", 196], ["2027-01-01", 193], ["2027-02-01", 187], ["2027-03-01", 182], ["2027-04-01", 179.5],
+    ["2027-05-01", 177], ["2027-05-15", 176], ["2027-06-01", 175.5], ["2027-07-04", 175]
   ];
   var GOAL_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   function gFromSafe(xmin) { return Math.max(xmin, utcOf(WEIGHT_GOAL[0][0]).getTime()); }
