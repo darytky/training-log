@@ -113,7 +113,7 @@
     return [r("rehab-calf", "DB calf raise"), r("rehab-forearm", "DB forearm curl"), r("rehab-cable", "Cable reach-across")];
   }
   /* New program from Wed 12/16/2026: calves and forearms 2 sets; reach-across removed. */
-  var NEW_PROGRAM_FROM = "2026-12-16";
+  var NEW_PROGRAM_FROM = "2026-12-15";
   function calvesForearms(calves) {
     var out = [];
     if (calves) out.push({ id: "rehab-calf", name: "DB calf raise", scheme: "2×10", rehab: true, weight: "", weightLabel: "lb", setTargets: ["10", "10"], info: "" });
@@ -338,15 +338,15 @@
     "rehab-cable": { weight: "30", asOf: "2026-12-12" },
     "wed-cable-lateral": { weight: "20", asOf: "2026-12-12" },
     /* 12/15: heavy/light incline variants, each seeded until that variant is logged on/after 12/16. */
-    "wed-incline-press": { weight: "70", asOf: "2026-12-16" },
-    "sat-incline-db2": { weight: "65", asOf: "2026-12-16" },
-    "wed-incline-machine": { weight: "65", asOf: "2026-12-16" },
-    "sat-incline-machine": { weight: "75", asOf: "2026-12-16" },
+    "wed-incline-press": { weight: "70", asOf: "2026-12-15" },
+    "sat-incline-db2": { weight: "65", asOf: "2026-12-15" },
+    "wed-incline-machine": { weight: "65", asOf: "2026-12-15" },
+    "sat-incline-machine": { weight: "75", asOf: "2026-12-15" },
     /* 12/15: 12/14 laterals were cable 20/side 4x15 (saved on the phone as machine lateral); machine lateral is 60. */
-    "wed-machine-lateral": { weight: "60", asOf: "2026-12-16" },
-    "fri-machine-lateral": { weight: "60", asOf: "2026-12-16" },
-    "mon-cable-lateral": { weight: "30", asOf: "2026-12-16" },
-    "sat-cable-lateral": { weight: "30", asOf: "2026-12-16" }
+    "wed-machine-lateral": { weight: "60", asOf: "2026-12-15" },
+    "fri-machine-lateral": { weight: "60", asOf: "2026-12-15" },
+    "mon-cable-lateral": { weight: "30", asOf: "2026-12-15" },
+    "sat-cable-lateral": { weight: "30", asOf: "2026-12-15" }
   };
 
   function suggestedWeight(e, rows) {
