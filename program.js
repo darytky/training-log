@@ -177,7 +177,7 @@
   function newDayExercises(dayId, iso) {
     var dl = dlTemplates(iso);
     if (dayId === "lowerA") return dl.mon.concat([
-      ex("mon-squat", "Barbell back squat", "3×5 @ 135 · RPE 6–7", rep(3, "5"), "", { weightLabel: "TOTAL" }),
+      ex("mon-squat", "Barbell back squat", "3×5 · RPE 6–7", rep(3, "5"), "", { weightLabel: "TOTAL" }),
       ex("mon-nordics", "Assisted Nordic curls", "3×5–8", rep(3, "5–8"), ""),
       ex("mon-cable-lateral", "Cable lateral raise", "4×12–15", rep(4, "12–15"), ""),
       ex("mon-preacher-curl", "Preacher curl", "3×10–12", rep(3, "10–12"), "")
@@ -190,7 +190,7 @@
       ex("wed-pullover", "Pullover machine", "3×10–12", rep(3, "10–12"), "")
     ].concat(calvesForearms(false));
     if (dayId === "lowerB") return dl.fri.concat([
-      ex("fri-squat", "Barbell back squat", "4×5 @ 135 · RPE ~7", rep(4, "5"), "", { weightLabel: "TOTAL" }),
+      ex("fri-squat", "Barbell back squat", "4×5 · RPE ~7", rep(4, "5"), "", { weightLabel: "TOTAL" }),
       ex("fri-nordics", "Assisted Nordic curls", "3×5–8", rep(3, "5–8"), ""),
       ex("fri-machine-lateral", "Machine lateral raise", "4×12–15", rep(4, "12–15"), "")
     ], calvesForearms(true));
@@ -323,7 +323,14 @@
     return rows.filter(function (r) { return normExName(r.exercise) === "barbell back squat" && parseNum(r.weight) != null; })
       .sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
   }
-  var SQUAT_HOLD_UNTIL = "2027-01-01"; /* no squat auto-bump for sessions Mon 12/14 through Fri 1/1; first possible bump Mon 1/4 */
+  /* Dec 16 plan: +10 lb/wk for 4 weeks (145, 155, 165, 175), then +5 lb/wk when all 5s hit; Mon & Fri share weight. */
+  var SQUAT_RAMP = { "2026-12-21": 145, "2026-12-28": 155, "2027-01-04": 165, "2027-01-11": 175 };
+  function weekMonday(iso) {
+    var d = new Date(iso + "T12:00:00");
+    var dow = d.getDay();
+    d.setDate(d.getDate() - (dow === 0 ? 6 : dow - 1));
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
 
   function weightStep(e) {
     var n = normExName(e.name);
@@ -355,16 +362,20 @@
     var pres = PRESCRIBED[e.id];
     if (pres && (!last || last.date < pres.asOf)) return pres.weight;
     if (e.id === "fri-squat" || e.id === "mon-squat") {
-      if (e.forDate && e.forDate <= SQUAT_HOLD_UNTIL) return "135";
-      /* walk sessions since the 5-rep scheme began (12/12); older logs (e.g. 12/11 6/6/6) never trigger a bump */
       var ss = squatSessions(rows).filter(function (r) { return r.date >= "2026-12-12"; });
-      var w = 135;
-      if (ss.length) {
-        var lastS = ss[ss.length - 1];
-        var lw = parseNum(lastS.weight);
-        /* sessions through 1/1 are the hold: they set no new weight, but the last one decides the first bump */
-        var base = lastS.date <= SQUAT_HOLD_UNTIL ? 135 : lw;
-        w = hitTopOfRange(lastS, 5) ? base + 5 : base;
+      var lastS = ss.length ? ss[ss.length - 1] : null;
+      var lw = lastS ? parseNum(lastS.weight) : 135;
+      var wkMon = e.forDate ? weekMonday(e.forDate) : null;
+      var w;
+      /* Monday and Friday share the same weight within a week */
+      if (lastS && wkMon && weekMonday(lastS.date) === wkMon) {
+        w = lw;
+      } else if (wkMon && SQUAT_RAMP[wkMon] != null) {
+        w = (!lastS || hitTopOfRange(lastS, 5)) ? Math.max(SQUAT_RAMP[wkMon], lw) : lw;
+      } else if (e.forDate && e.forDate < "2026-12-21") {
+        w = 135;
+      } else {
+        w = lastS ? (hitTopOfRange(lastS, 5) ? lw + 5 : lw) : 145;
       }
       if (w % 5 !== 0) w = Math.floor(w / 5) * 5;
       return fmtNum(w, 1);
