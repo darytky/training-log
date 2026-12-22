@@ -105,8 +105,8 @@
         if (!hasInput) { st.reps = st.reps.slice(0, n); st.done = st.done.slice(0, n); }
         while (st.reps.length < n) st.reps.push("");
         while (st.done.length < st.reps.length) st.done.push(false);
-        /* replace an untouched old 115/135 squat prefill when the planned weight updates */
-        if ((e.id === "mon-squat" || e.id === "fri-squat") && (String(st.w).trim() === "115" || String(st.w).trim() === "135") && !st.reps.some(function (r) { return String(r).trim() !== ""; })) st.w = fresh.ex[e.id].w;
+        /* replace an untouched old 115/135/145/155 squat prefill when the planned weight updates */
+        if ((e.id === "mon-squat" || e.id === "fri-squat") && ["115", "135", "145", "155"].indexOf(String(st.w).trim()) !== -1 && !st.reps.some(function (r) { return String(r).trim() !== ""; })) st.w = fresh.ex[e.id].w;
       });
     });
   }

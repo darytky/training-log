@@ -323,8 +323,8 @@
     return rows.filter(function (r) { return normExName(r.exercise) === "barbell back squat" && parseNum(r.weight) != null; })
       .sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
   }
-  /* Dec 16 plan: +10 lb/wk for 4 weeks (145, 155, 165, 175), then +5 lb/wk when all 5s hit; Mon & Fri share weight. */
-  var SQUAT_RAMP = { "2026-12-21": 145, "2026-12-28": 155, "2027-01-04": 165, "2027-01-11": 175 };
+  /* Dec 22 plan (55 lb bar): Mon 12/21 155, Fri 12/25 165, then 175/185/195 (+10 lb/wk), then +5 lb/wk when all 5s hit; Mon & Fri share weight from 12/28 on. */
+  var SQUAT_RAMP = { "2026-12-21": 155, "2026-12-28": 175, "2027-01-04": 185, "2027-01-11": 195 };
   function weekMonday(iso) {
     var d = new Date(iso + "T12:00:00");
     var dow = d.getDay();
@@ -367,15 +367,17 @@
       var lw = lastS ? parseNum(lastS.weight) : 135;
       var wkMon = e.forDate ? weekMonday(e.forDate) : null;
       var w;
-      /* Monday and Friday share the same weight within a week */
-      if (lastS && wkMon && weekMonday(lastS.date) === wkMon) {
+      /* Fri 12/25 jumps to 165 after easy Mon 12/21 155; otherwise Mon and Fri share the same weight within a week */
+      if (e.id === "fri-squat" && wkMon === "2026-12-21") {
+        w = (!lastS || hitTopOfRange(lastS, 5)) ? Math.max(165, lw) : lw;
+      } else if (lastS && wkMon && weekMonday(lastS.date) === wkMon) {
         w = lw;
       } else if (wkMon && SQUAT_RAMP[wkMon] != null) {
         w = (!lastS || hitTopOfRange(lastS, 5)) ? Math.max(SQUAT_RAMP[wkMon], lw) : lw;
       } else if (e.forDate && e.forDate < "2026-12-21") {
-        w = 135;
+        w = 145;
       } else {
-        w = lastS ? (hitTopOfRange(lastS, 5) ? lw + 5 : lw) : 145;
+        w = lastS ? (hitTopOfRange(lastS, 5) ? lw + 5 : lw) : 165;
       }
       if (w % 5 !== 0) w = Math.floor(w / 5) * 5;
       return fmtNum(w, 1);
