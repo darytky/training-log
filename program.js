@@ -353,7 +353,10 @@
     "wed-machine-lateral": { weight: "60", asOf: "2026-12-15" },
     "fri-machine-lateral": { weight: "60", asOf: "2026-12-15" },
     "mon-cable-lateral": { weight: "30", asOf: "2026-12-15" },
-    "sat-cable-lateral": { weight: "30", asOf: "2026-12-15" }
+    "sat-cable-lateral": { weight: "30", asOf: "2026-12-15" },
+    /* 12/23: hold reverse fly at 90 after the barely completed 12/15 sets; pullover goes to 130 after 120 x 12 on 12/19. */
+    "wed-reverse-fly": { weight: "90", asOf: "2026-12-16" },
+    "wed-pullover": { weight: "130", asOf: "2026-12-20" }
   };
 
   function suggestedWeight(e, rows) {

@@ -133,12 +133,25 @@
       rebuild(m.id, planDate(m.id));
     });
   }
+  /* 12/23 Upper A: a saved draft can keep reverse fly 100 and pullover 110 even when no reps were entered. */
+  function migrateUpperADec23() {
+    var d = S.drafts.upperA;
+    if (!d || !d.ex) return;
+    function emptyReps(st) {
+      return !(st.reps || []).some(function (r) { return String(r == null ? "" : r).trim() !== ""; });
+    }
+    var rf = d.ex["wed-reverse-fly"];
+    if (rf && String(rf.w || "").trim() === "100" && emptyReps(rf)) rf.w = "90";
+    var po = d.ex["wed-pullover"];
+    if (po && String(po.w || "").trim() === "110" && emptyReps(po)) po.w = "130";
+  }
   function init() {
     S = load();
     if (!S) S = { v: 1, dayId: defaultDay(), drafts: {}, history: [] };
     if (!dayMeta(S.dayId) || !S.dayId) S.dayId = defaultDay();
     migrateDrafts();
     migrateShiftedDeload();
+    migrateUpperADec23();
     refreshPristine();
     TP.DAY_META.forEach(function (m) { ensureDraftEntries(m.id); });
     save();
