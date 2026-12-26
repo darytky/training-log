@@ -188,6 +188,20 @@
       if (ww === "75" || ww === "77" || ww === "60") wed.ex["wed-machine-lateral"].w = "66";
     }
   }
+  /* 12/26 Upper B, once: put the right weights on a saved draft for lifts with no reps entered. */
+  function migrateUpperBDec26() {
+    if (S.fixUpperBDec26) return;
+    S.fixUpperBDec26 = true;
+    var d = S.drafts && S.drafts.upperB;
+    if (!d || !d.ex || String(d.date) > "2026-12-26") return;
+    var want = { "sat-incline-machine": "75", "sat-incline-db2": "65", "sat-cable-lateral": "22", "sat-pullover": "150", "sat-db-curl": "35", "rehab-forearm": "25" };
+    Object.keys(want).forEach(function (id) {
+      var st = d.ex[id];
+      if (!st) return;
+      if ((st.reps || []).some(function (r) { return String(r == null ? "" : r).trim() !== ""; }) || (st.done || []).some(Boolean)) return;
+      st.w = want[id];
+    });
+  }
   function init() {
     S = load();
     if (!S) S = { v: 1, dayId: defaultDay(), drafts: {}, history: [] };
@@ -197,6 +211,7 @@
     migrateUpperADec23();
     migrateMachineLateralStack();
     migrateMachineLateralSplit();
+    migrateUpperBDec26();
     refreshPristine();
     TP.DAY_META.forEach(function (m) { ensureDraftEntries(m.id); });
     save();

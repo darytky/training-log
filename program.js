@@ -346,15 +346,18 @@
     "wed-cable-lateral": { weight: "20", asOf: "2026-12-12" },
     /* 12/15: heavy/light incline variants, each seeded until that variant is logged on/after 12/16. */
     "wed-incline-press": { weight: "70", asOf: "2026-12-15" },
-    "sat-incline-db2": { weight: "65", asOf: "2026-12-15" },
+    "sat-incline-db2": { weight: "65", asOf: "2026-12-26" },
     "wed-incline-machine": { weight: "65", asOf: "2026-12-15" },
-    "sat-incline-machine": { weight: "75", asOf: "2026-12-15" },
+    "sat-incline-machine": { weight: "75", asOf: "2026-12-26" },
     /* 12/15: 12/14 laterals were cable 20/side 4x15 (saved on the phone as machine lateral); machine lateral is 60. */
     /* 12/25: lower-day machine laterals are one group, next 77. Upper-day machine laterals are one group, one plate lighter, next 66. */
     "wed-machine-lateral": { weight: "66", asOf: "2026-12-26" },
     "fri-machine-lateral": { weight: "77", asOf: "2026-12-26" },
     "mon-cable-lateral": { weight: "30", asOf: "2026-12-15" },
-    "sat-cable-lateral": { weight: "30", asOf: "2026-12-15" },
+    /* 12/26 Upper B: 12/19 inclines were done in the wrong order, so go back to machine-first weights (75, then DB 65). Pullover follows 140 x 12 on 12/23. */
+    "sat-cable-lateral": { weight: "22", asOf: "2026-12-26" },
+    "sat-pullover": { weight: "150", asOf: "2026-12-26" },
+    "sat-db-curl": { weight: "35", asOf: "2026-12-26" },
     /* 12/23: hold reverse fly at 90 after the barely completed 12/15 sets; pullover goes to 130 after 120 x 12 on 12/19. */
     "wed-reverse-fly": { weight: "90", asOf: "2026-12-16" },
     "wed-pullover": { weight: "130", asOf: "2026-12-20" }
