@@ -350,7 +350,7 @@
     "wed-incline-machine": { weight: "65", asOf: "2026-12-15" },
     "sat-incline-machine": { weight: "75", asOf: "2026-12-15" },
     /* 12/15: 12/14 laterals were cable 20/side 4x15 (saved on the phone as machine lateral); machine lateral is 60. */
-    /* 12/25: Friday 66 was 15/15/15/15 on a lower day. Wednesday laterals come after two inclines, so judge each day from its own last session. Next stack plate after 66 is 77, not 75. */
+    /* 12/25: lower-day machine laterals are one group, next 77. Upper-day machine laterals are one group, one plate lighter, next 66. */
     "wed-machine-lateral": { weight: "66", asOf: "2026-12-26" },
     "fri-machine-lateral": { weight: "77", asOf: "2026-12-26" },
     "mon-cable-lateral": { weight: "30", asOf: "2026-12-15" },
@@ -387,26 +387,40 @@
       return fmtNum(w, 1);
     }
     if (e.id === "wed-machine-lateral" || e.id === "fri-machine-lateral") {
+      /* 12/25: lower days (Mon/Fri) are one group and progress together. Upper days (Wed) are one group and stay one stack plate below the lower-day weight. */
       var plates = [22, 33, 44, 55, 66, 77, 88, 99, 110, 121, 132];
-      var wantDow = e.id === "wed-machine-lateral" ? [3] : [1, 5];
-      var chosen = null;
+      var lower = null;
       for (var i = 0; i < rows.length; i++) {
         var row = rows[i];
         if (normExName(row.exercise) !== "machine lateral raise") continue;
         if (parseNum(row.weight) == null) continue;
-        var dm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(row.date));
-        if (!dm) continue;
-        var dow = new Date(Date.UTC(+dm[1], +dm[2] - 1, +dm[3])).getUTCDay();
-        if (wantDow.indexOf(dow) === -1) continue;
-        if (!chosen || row.date > chosen.date) chosen = row;
+        var group = null;
+        if (row.ex === "fri-machine-lateral" || row.ex === "mon-machine-lateral") group = "lower";
+        else if (row.ex === "wed-machine-lateral") group = "upper";
+        else {
+          var dm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(row.date));
+          if (!dm) continue;
+          var dow = new Date(Date.UTC(+dm[1], +dm[2] - 1, +dm[3])).getUTCDay();
+          if (dow === 1 || dow === 5) group = "lower";
+          else if (dow === 3 || dow === 6) group = "upper";
+        }
+        if (group !== "lower") continue;
+        if (!lower || row.date > lower.date) lower = row;
       }
-      if (!chosen) return e.id === "fri-machine-lateral" ? "77" : "66";
-      var cw = parseNum(chosen.weight);
-      if (cw === 50) cw = 55;
-      if (cw === 60) cw = 66;
-      if (!hitTopOfRange(chosen, 15)) return fmtNum(cw, 1);
-      for (var p = 0; p < plates.length; p++) if (plates[p] > cw) return fmtNum(plates[p], 1);
-      return fmtNum(cw, 1);
+      var lowerNext = 77;
+      if (lower) {
+        var cw = parseNum(lower.weight);
+        if (cw === 50) cw = 55;
+        if (cw === 60) cw = 66;
+        lowerNext = cw;
+        if (hitTopOfRange(lower, 15)) {
+          for (var p = 0; p < plates.length; p++) if (plates[p] > cw) { lowerNext = plates[p]; break; }
+        }
+      }
+      if (e.id === "fri-machine-lateral") return fmtNum(lowerNext, 1);
+      var upper = plates[0];
+      for (var u = 0; u < plates.length; u++) if (plates[u] < lowerNext) upper = plates[u];
+      return fmtNum(upper, 1);
     }
     if (!last) return null;
     var lastW = parseNum(last.weight);
