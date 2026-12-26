@@ -172,6 +172,22 @@
       });
     });
   }
+  /* 12/25: Friday machine laterals go to 77 after all 15s on the lower day. Wednesday stays 66 because those sets come after two inclines. */
+  function migrateMachineLateralSplit() {
+    function emptyReps(st) {
+      return !(st.reps || []).some(function (r) { return String(r == null ? "" : r).trim() !== ""; });
+    }
+    var fri = S.drafts && S.drafts.lowerB;
+    if (fri && fri.ex && fri.ex["fri-machine-lateral"] && emptyReps(fri.ex["fri-machine-lateral"])) {
+      var fw = String(fri.ex["fri-machine-lateral"].w || "").trim();
+      if (fw === "66" || fw === "75" || fw === "60" || fw === "") fri.ex["fri-machine-lateral"].w = "77";
+    }
+    var wed = S.drafts && S.drafts.upperA;
+    if (wed && wed.ex && wed.ex["wed-machine-lateral"] && emptyReps(wed.ex["wed-machine-lateral"])) {
+      var ww = String(wed.ex["wed-machine-lateral"].w || "").trim();
+      if (ww === "75" || ww === "77" || ww === "60") wed.ex["wed-machine-lateral"].w = "66";
+    }
+  }
   function init() {
     S = load();
     if (!S) S = { v: 1, dayId: defaultDay(), drafts: {}, history: [] };
@@ -180,6 +196,7 @@
     migrateShiftedDeload();
     migrateUpperADec23();
     migrateMachineLateralStack();
+    migrateMachineLateralSplit();
     refreshPristine();
     TP.DAY_META.forEach(function (m) { ensureDraftEntries(m.id); });
     save();
