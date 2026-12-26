@@ -1,4 +1,4 @@
-const CACHE = "training-log-v25";
+const CACHE = "training-log-v26";
 const SHELL = ["./", "index.html", "style.css", "program.js", "app.js", "manifest.json", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", (e) => {

@@ -145,6 +145,33 @@
     var po = d.ex["wed-pullover"];
     if (po && String(po.w || "").trim() === "110" && emptyReps(po)) po.w = "130";
   }
+  /* 12/25: machine lateral stack has 55 and 66, not 50 or 60. Logged 50/60 on that machine were 55/66. */
+  function migrateMachineLateralStack() {
+    function fixW(w) {
+      var s = String(w == null ? "" : w).trim();
+      if (s === "50") return "55";
+      if (s === "60") return "66";
+      return null;
+    }
+    function isMachineLat(name) {
+      return String(name || "").toLowerCase().indexOf("machine lateral") !== -1;
+    }
+    (S.history || []).forEach(function (s) {
+      (s.rows || []).forEach(function (r) {
+        if (!isMachineLat(r.exercise)) return;
+        var n = fixW(r.weight);
+        if (n) r.weight = n;
+      });
+    });
+    ["wed-machine-lateral", "fri-machine-lateral", "mon-machine-lateral"].forEach(function (id) {
+      Object.keys(S.drafts || {}).forEach(function (day) {
+        var d = S.drafts[day];
+        if (!d || !d.ex || !d.ex[id]) return;
+        var n = fixW(d.ex[id].w);
+        if (n) d.ex[id].w = n;
+      });
+    });
+  }
   function init() {
     S = load();
     if (!S) S = { v: 1, dayId: defaultDay(), drafts: {}, history: [] };
@@ -152,6 +179,7 @@
     migrateDrafts();
     migrateShiftedDeload();
     migrateUpperADec23();
+    migrateMachineLateralStack();
     refreshPristine();
     TP.DAY_META.forEach(function (m) { ensureDraftEntries(m.id); });
     save();

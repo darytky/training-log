@@ -350,8 +350,8 @@
     "wed-incline-machine": { weight: "65", asOf: "2026-12-15" },
     "sat-incline-machine": { weight: "75", asOf: "2026-12-15" },
     /* 12/15: 12/14 laterals were cable 20/side 4x15 (saved on the phone as machine lateral); machine lateral is 60. */
-    "wed-machine-lateral": { weight: "60", asOf: "2026-12-15" },
-    "fri-machine-lateral": { weight: "60", asOf: "2026-12-15" },
+    "wed-machine-lateral": { weight: "66", asOf: "2026-12-15" },
+    "fri-machine-lateral": { weight: "66", asOf: "2026-12-15" },
     "mon-cable-lateral": { weight: "30", asOf: "2026-12-15" },
     "sat-cable-lateral": { weight: "30", asOf: "2026-12-15" },
     /* 12/23: hold reverse fly at 90 after the barely completed 12/15 sets; pullover goes to 130 after 120 x 12 on 12/19. */
