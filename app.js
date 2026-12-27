@@ -202,6 +202,27 @@
       st.w = want[id];
     });
   }
+  /* 12/26 Upper B log: cable lateral card was machine laterals at 88, DB curl card was preacher curls at 50.
+     Clock was left running, so 2:10 is not the session length; Danny said about 1:30. */
+  function migrateUpperBDec26Log() {
+    (S.history || []).forEach(function (s) {
+      if (String(s.date) !== "2026-12-26") return;
+      (s.rows || []).forEach(function (r) {
+        var n = String(r.exercise || "").toLowerCase();
+        var w = String(r.weight == null ? "" : r.weight).trim();
+        if (n.indexOf("cable lateral") !== -1) r.exercise = "Machine lateral raise";
+        if (n === "db curl" || n === "dumbbell curl") r.exercise = "Preacher curl";
+        if (n.indexOf("pullover") !== -1 && (w === "160" || w === "150" || w === "140" || w.indexOf("/") !== -1)) r.weight = "120";
+      });
+      if (typeof s.durationMs === "number" && s.durationMs >= 2 * 60 * 60 * 1000) s.durationMs = 90 * 60 * 1000;
+      if (typeof s.text === "string") {
+        s.text = s.text
+          .replace(/Cable lateral raise/g, "Machine lateral raise")
+          .replace(/DB curl/g, "Preacher curl")
+          .replace(/Session 2:10/g, "Session 1:30");
+      }
+    });
+  }
   function init() {
     S = load();
     if (!S) S = { v: 1, dayId: defaultDay(), drafts: {}, history: [] };
@@ -212,6 +233,7 @@
     migrateMachineLateralStack();
     migrateMachineLateralSplit();
     migrateUpperBDec26();
+    migrateUpperBDec26Log();
     refreshPristine();
     TP.DAY_META.forEach(function (m) { ensureDraftEntries(m.id); });
     save();

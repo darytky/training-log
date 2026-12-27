@@ -334,6 +334,8 @@
 
   function weightStep(e) {
     var n = normExName(e.name);
+    /* 12/26: pullover stack goes up by 20, not 10. */
+    if (n.indexOf("pullover") !== -1) return 20;
     if (n.indexOf("cable") !== -1 || n.indexOf("machine") !== -1 || n.indexOf("pulldown") !== -1 || n.indexOf("leg extension") !== -1 || n.indexOf("preacher") !== -1) return 10;
     return 5;
   }
@@ -356,11 +358,11 @@
     "mon-cable-lateral": { weight: "30", asOf: "2026-12-15" },
     /* 12/26 Upper B: 12/19 inclines were done in the wrong order, so go back to machine-first weights (75, then DB 65). Pullover follows 140 x 12 on 12/23. */
     "sat-cable-lateral": { weight: "22", asOf: "2026-12-26" },
-    "sat-pullover": { weight: "150", asOf: "2026-12-26" },
+    "sat-pullover": { weight: "120", asOf: "2026-12-27" },
     "sat-db-curl": { weight: "35", asOf: "2026-12-26" },
     /* 12/23: hold reverse fly at 90 after the barely completed 12/15 sets; pullover goes to 130 after 120 x 12 on 12/19. */
     "wed-reverse-fly": { weight: "90", asOf: "2026-12-16" },
-    "wed-pullover": { weight: "130", asOf: "2026-12-20" }
+    "wed-pullover": { weight: "120", asOf: "2026-12-27" }
   };
 
   function suggestedWeight(e, rows) {
@@ -578,7 +580,11 @@
     /* backfilled 12/13 from workouts.csv: Sat 12/12 Upper B */
     R("2026-12-12", "Incline DB press", 4, "12/10/10/8", "65", "sat-incline-db2"), R("2026-12-12", "Cable lateral raise", 4, "10/10/10/10", "20"), R("2026-12-12", "Incline machine bench", 4, "6/6/6/6", "75"),
     R("2026-12-12", "Preacher curl", 3, "10/10/8", "80"), R("2026-12-12", "Machine reverse fly", 3, "10/15/15", "90"),
-    R("2026-12-12", "DB calf raise", 3, "10/10/10", "80"), R("2026-12-12", "DB forearm curl", 3, "10/10/10", "20")
+    R("2026-12-12", "DB calf raise", 3, "10/10/10", "80"), R("2026-12-12", "DB forearm curl", 3, "10/10/10", "20"),
+    /* backfilled 12/26 from Danny's Upper B log, with the substitutions he reported */
+    R("2026-12-26", "Incline DB press", 4, "12/12/12/12", "65", "sat-incline-db2"), R("2026-12-26", "Incline machine bench", 4, "8/7/7/6", "75", "sat-incline-machine"),
+    R("2026-12-26", "Machine lateral raise", 4, "8/8/8/8", "88"), R("2026-12-26", "Pullover machine", 4, "10/8/10/12", "120"),
+    R("2026-12-26", "Preacher curl", 4, "10/10/8/6", "50"), R("2026-12-26", "DB forearm curl", 2, "10/10", "25")
   ];
   var SEED_CARDIO = [
     { date: "2026-11-25", type: "Rower", minutes: 5 }, { date: "2026-11-27", type: "Rower", minutes: 10 }, { date: "2026-11-28", type: "Rower", minutes: 15 }
