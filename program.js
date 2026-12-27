@@ -457,11 +457,25 @@
     return m ? (+m[1]) + "/" + (+m[2]) : String(iso);
   }
   /* Most recent session of the same lift (matched by name across days) strictly before iso. */
-  function lastSessionLine(rows, name, iso, exId) {
+  function lastSessionLine(rows, name, iso, exId, currentWeight) {
     var prior = rows.filter(function (r) { return r.date < iso; });
     var variant = exId && VARIANTS[exId] ? exId : null;
     var last = variant ? lastHistForVariant(prior, variant, false) : lastHistForName(prior, name, false, null);
     if (!last) return "";
+    /* If the latest session used a different weight than today's card, show the latest earlier session at today's weight when there is one. A swapped heavy/light incline session should not be the comparison. */
+    var todayW = parseNum(currentWeight);
+    var lastW = parseNum(last.weight);
+    if (todayW != null && lastW != null && lastW !== todayW) {
+      var match = null;
+      for (var i = 0; i < prior.length; i++) {
+        var row = prior[i];
+        var sameLift = variant ? rowVariant(row) === variant : normExName(row.exercise) === normExName(name);
+        if (!sameLift) continue;
+        if (parseNum(row.weight) !== todayW) continue;
+        if (!match || row.date > match.date) match = row;
+      }
+      if (match) last = match;
+    }
     var same = prior.filter(function (r) { return r.date === last.date && (variant ? rowVariant(r) === variant : normExName(r.exercise) === normExName(name)); });
     var reps = [], weights = [];
     same.forEach(function (r) {

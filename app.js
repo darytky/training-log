@@ -821,7 +821,7 @@
         h("div", { class: "wbox" }, [w, h("span", { text: "lb" })])
       ])
     ]);
-    var ll = lastLine(TP.lastSessionLine(allRows(), e.name, d.date, e.id));
+    var ll = lastLine(TP.lastSessionLine(allRows(), e.name, d.date, e.id, st.w));
     if (ll) card.appendChild(ll);
     card.appendChild(timerRow(e.id, e.name));
     e.setTargets.forEach(function (target, i) {
