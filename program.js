@@ -195,8 +195,8 @@
       ex("fri-machine-lateral", "Machine lateral raise", "4×12–15", rep(4, "12–15"), "")
     ], calvesForearms(true));
     return [
-      ex("sat-incline-machine", "Incline machine bench", "4×6–8", rep(4, "6–8"), ""),
       ex("sat-incline-db2", "Incline DB press", "4×10–12", rep(4, "10–12"), ""),
+      ex("sat-incline-machine", "Incline machine bench", "4×6–8", rep(4, "6–8"), ""),
       ex("sat-cable-lateral", "Cable lateral raise", "4×12–15", rep(4, "12–15"), ""),
       ex("sat-pullover", "Pullover machine", "4×10–12", rep(4, "10–12"), ""),
       ex("sat-db-curl", "DB curl", "4×10", rep(4, "10"), "")
@@ -341,7 +341,7 @@
   /* Current prescriptions given in chat; used only until the exercise is logged on/after asOf. */
   var PRESCRIBED = {
     "rehab-calf": { weight: "60", asOf: "2026-12-12" },
-    "rehab-forearm": { weight: "20", asOf: "2026-12-12" },
+    "rehab-forearm": { weight: "25", asOf: "2026-12-26" },
     "rehab-cable": { weight: "30", asOf: "2026-12-12" },
     "wed-cable-lateral": { weight: "20", asOf: "2026-12-12" },
     /* 12/15: heavy/light incline variants, each seeded until that variant is logged on/after 12/16. */
