@@ -129,9 +129,9 @@
 
   var DAY_META = [
     { id: "lowerA", short: "MON", dow: 1, title: "Lower A · Heavy Pull", copy: "Mon Lower A", cardio: false, notes: "Straps on back-offs. Warm-up ladder is on the deadlift card." },
-    { id: "upperA", short: "WED", dow: 3, title: "Upper A · Upper Chest Heavy", copy: "Wed Upper A", cardio: true, notes: "Then 30–45 min on the StairMaster, conversational pace." },
-    { id: "lowerB", short: "FRI", dow: 5, title: "Lower B · Volume", copy: "Fri Lower B", cardio: true, notes: "Keep this at about 70–75%. Do not turn it into a second heavy day. Optional 20 min easy cardio after, if you feel good." },
-    { id: "upperB", short: "SAT", dow: 6, title: "Upper B · Delts, Arms & Upper Chest", copy: "Sat Upper B", cardio: true, notes: "Then 30–45 min on the StairMaster, conversational pace." }
+    { id: "upperA", short: "WED", dow: 3, title: "Upper A · Upper Chest Heavy", copy: "Wed Upper A", cardio: true, notes: "Then 15–20 min on the StairMaster, conversational pace." },
+    { id: "lowerB", short: "FRI", dow: 5, title: "Lower B · Volume", copy: "Fri Lower B", cardio: true, notes: "Keep this at about 70–75%. Do not turn it into a second heavy day. Optional 15–20 min easy cardio after, if you feel good." },
+    { id: "upperB", short: "SAT", dow: 6, title: "Upper B · Delts, Arms & Upper Chest", copy: "Sat Upper B", cardio: true, notes: "Then 15–20 min on the StairMaster, conversational pace." }
   ];
 
   function isDeloadWeek(iso) {
