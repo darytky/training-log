@@ -204,6 +204,27 @@
   }
   /* 12/26 Upper B log: cable lateral card was machine laterals at 88, DB curl card was preacher curls at 50.
      Clock was left running, so 2:10 is not the session length; Danny said about 1:30. */
+  /* 12/28 Lower A: a saved Monday draft can keep last week's prefills even when no reps were entered. */
+  function migrateLowerADec28() {
+    var d = S.drafts && S.drafts.lowerA;
+    if (!d || !d.ex || String(d.date || "") !== "2026-12-28") return;
+    var want = {
+      "mon-deadlift": "345",
+      "mon-dl-backoff": "310",
+      "mon-squat": "175",
+      "mon-nordics": "15",
+      "mon-cable-lateral": "22",
+      "mon-preacher-curl": "90",
+      "rehab-calf": "100",
+      "rehab-forearm": "25"
+    };
+    Object.keys(want).forEach(function (id) {
+      var st = d.ex[id];
+      if (!st) return;
+      if ((st.reps || []).some(function (r) { return String(r == null ? "" : r).trim() !== ""; }) || (st.done || []).some(Boolean)) return;
+      st.w = want[id];
+    });
+  }
   function migrateUpperBDec26Log() {
     (S.history || []).forEach(function (s) {
       if (String(s.date) !== "2026-12-26") return;
@@ -234,6 +255,7 @@
     migrateMachineLateralSplit();
     migrateUpperBDec26();
     migrateUpperBDec26Log();
+    migrateLowerADec28();
     refreshPristine();
     TP.DAY_META.forEach(function (m) { ensureDraftEntries(m.id); });
     save();

@@ -342,7 +342,8 @@
 
   /* Current prescriptions given in chat; used only until the exercise is logged on/after asOf. */
   var PRESCRIBED = {
-    "rehab-calf": { weight: "60", asOf: "2026-12-12" },
+    /* 12/28: Friday 12/25 calves were 100. */
+    "rehab-calf": { weight: "100", asOf: "2026-12-27" },
     "rehab-forearm": { weight: "25", asOf: "2026-12-26" },
     "rehab-cable": { weight: "30", asOf: "2026-12-12" },
     "wed-cable-lateral": { weight: "20", asOf: "2026-12-12" },
@@ -355,7 +356,12 @@
     /* 12/25: lower-day machine laterals are one group, next 77. Upper-day machine laterals are one group, one plate lighter, next 66. */
     "wed-machine-lateral": { weight: "66", asOf: "2026-12-26" },
     "fri-machine-lateral": { weight: "77", asOf: "2026-12-26" },
-    "mon-cable-lateral": { weight: "30", asOf: "2026-12-15" },
+    /* 12/28: Monday 12/21 cable-lateral card was machine laterals at 66. Keep the cable plan at 22. */
+    "mon-cable-lateral": { weight: "22", asOf: "2026-12-27" },
+    /* 12/28: Monday preacher follows 12/21 at 80 for 12s, so 90. Saturday 12/26 preacher at 50 was the DB-curl substitute. */
+    "mon-preacher-curl": { weight: "90", asOf: "2026-12-27" },
+    /* 12/28: Friday 12/25 nordics were 20 lb assist for 8s, so Monday assist is 15. */
+    "mon-nordics": { weight: "15", asOf: "2026-12-27" },
     /* 12/26 Upper B: 12/19 inclines were done in the wrong order, so go back to machine-first weights (75, then DB 65). Pullover follows 140 x 12 on 12/23. */
     "sat-cable-lateral": { weight: "22", asOf: "2026-12-26" },
     "sat-pullover": { weight: "120", asOf: "2026-12-27" },
