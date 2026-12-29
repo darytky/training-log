@@ -494,9 +494,9 @@
   var LIFTS = [
     { label: "Deadlift (top set)", match: "deadlift" },
     { label: "Back squat", match: "barbell back squat" },
-    /* 12/28: Wednesday (heavy) and Saturday (10–12) incline DB presses are separate setups, split like the Last line does. */
-    { label: "Incline DB press · Wed heavy", match: "incline db press", variant: "wed-incline-press" },
-    { label: "Incline DB press · Sat 10–12", match: "incline db press", variant: "sat-incline-db2" },
+    /* 12/28: incline DB presses are split by the setup actually done (reps), not by day, because the heavy and 10–12 setups moved between days. */
+    { label: "Incline DB press · heavy 6–8", match: "incline db press", setup: "heavy" },
+    { label: "Incline DB press · 10–12", match: "incline db press", setup: "volume" },
     /* 12/28: all laterals are machine laterals. One machine chart; Monday 12/21 and 12/28 saved on the cable card count here.
        Older true cable lateral entries (20–22 lb) stay in history but are not charted. */
     { label: "Machine lateral raise", match: "machine lateral raise", lateral: true }
@@ -507,13 +507,27 @@
     if (r.ex === "fri-deadlift") return true;
     return /speed/.test(String(r.exercise || "").toLowerCase()) || /\bspeed\b/.test(String(r.notes || "").toLowerCase());
   }
-  function liftPoints(match, variant, lateral) {
+  /* Incline DB setup from the reps done: average reps per set <= 9 is heavy (6–8); >= 10, or no reps recorded, is 10–12.
+     A single rep number repeated across sets has the same average, so the stored text is enough. */
+  function inclineDbSetup(r) {
+    var t = Array.isArray(r.reps) ? r.reps.join("/") : String(r.reps == null ? "" : r.reps);
+    var nums = [];
+    t.split("/").forEach(function (x) {
+      var m = /\d+(?:\.\d+)?/.exec(x);
+      if (m) nums.push(Number(m[0]));
+    });
+    if (!nums.length) return "volume";
+    var avg = nums.reduce(function (a, b) { return a + b; }, 0) / nums.length;
+    return avg <= 9 ? "heavy" : "volume";
+  }
+  function liftPoints(match, variant, lateral, setup) {
     var byDate = {};
     allSessions().forEach(function (se) {
       se.rows.forEach(function (r) {
         var name = lateral && TP.lateralName ? TP.lateralName(r) : TP.normExName(r.exercise);
         if (name !== match) return;
         if (variant && TP.rowVariant(r) !== variant) return;
+        if (setup && inclineDbSetup(r) !== setup) return;
         var w = topWeightOf(r);
         if (w == null) return;
         if (match === "deadlift" && isDlSpeedWork(r, w)) return;
@@ -544,7 +558,7 @@
   function progressSection() {
     var body = h("div", { class: "body pbody" });
     LIFTS.forEach(function (l) {
-      var pts = liftPoints(l.match, l.variant, l.lateral);
+      var pts = liftPoints(l.match, l.variant, l.lateral, l.setup);
       var lp = pts.length ? pts[pts.length - 1] : null;
       body.appendChild(h("div", { class: "ptitle" }, [h("span", { text: l.label }), lp ? h("span", { class: "plast", text: lp.value + " lb · " + mdOf(lp.date) }) : null]));
       body.appendChild(lineChart(pts));
