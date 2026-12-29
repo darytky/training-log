@@ -179,7 +179,7 @@
     if (dayId === "lowerA") return dl.mon.concat([
       ex("mon-squat", "Barbell back squat", "3×5 · RPE 6–7", rep(3, "5"), "", { weightLabel: "TOTAL" }),
       ex("mon-nordics", "Assisted Nordic curls", "3×5–8", rep(3, "5–8"), ""),
-      ex("mon-cable-lateral", "Cable lateral raise", "4×12–15", rep(4, "12–15"), ""),
+      ex("mon-cable-lateral", "Machine lateral raise", "4×12–15", rep(4, "12–15"), ""),
       ex("mon-preacher-curl", "Preacher curl", "3×10–12", rep(3, "10–12"), "")
     ], calvesForearms(true));
     if (dayId === "upperA") return [
@@ -197,7 +197,7 @@
     return [
       ex("sat-incline-db2", "Incline DB press", "4×10–12", rep(4, "10–12"), ""),
       ex("sat-incline-machine", "Incline machine bench", "4×6–8", rep(4, "6–8"), ""),
-      ex("sat-cable-lateral", "Cable lateral raise", "4×12–15", rep(4, "12–15"), ""),
+      ex("sat-cable-lateral", "Machine lateral raise", "4×12–15", rep(4, "12–15"), ""),
       ex("sat-pullover", "Pullover machine", "4×10–12", rep(4, "10–12"), ""),
       ex("sat-db-curl", "DB curl", "4×10", rep(4, "10"), "")
     ].concat(calvesForearms(false));
@@ -248,6 +248,17 @@
     if (n === "incline machine press") n = "incline machine bench";
     return n;
   }
+  /* 12/28: all lateral raises are machine laterals. Monday 12/21 and 12/28 machine laterals were saved on the cable lateral card.
+     From the new program on, a cable lateral row at a machine stack weight (not the 20/22 cable weights) counts as a machine lateral raise. */
+  function lateralName(row) {
+    var n = normExName(row && row.exercise);
+    if (n !== "cable lateral raise" || !row || String(row.date) < NEW_PROGRAM_FROM) return n;
+    var w = parseNum(row.weight);
+    if (row.ex === "mon-cable-lateral" || row.ex === "sat-cable-lateral") {
+      if (w == null || w >= 33) return "machine lateral raise";
+    } else if (w != null && w >= 33) return "machine lateral raise";
+    return n;
+  }
   /* 12/15: Wed and Sat incline presses are heavy/light variants tracked separately.
      A history row belongs to a variant by its card id; rows without an id go by the weekday of their date (Wed / Sat). */
   var VARIANTS = { "wed-incline-press": 1, "sat-incline-db2": 1, "wed-incline-machine": 1, "sat-incline-machine": 1 };
@@ -269,9 +280,10 @@
   function lastHistForName(rows, name, needWeight, exId) {
     if (exId && VARIANTS[exId]) return lastHistForVariant(rows, exId, needWeight);
     var key = normExName(name), best = null, bestEx = null;
+    var nameOf = key === "machine lateral raise" ? lateralName : function (r) { return normExName(r.exercise); };
     for (var i = 0; i < rows.length; i++) {
       var row = rows[i];
-      if (normExName(row.exercise) !== key) continue;
+      if (nameOf(row) !== key) continue;
       if (needWeight && parseNum(row.weight) == null) continue;
       if (!best || row.date > best.date) best = row;
       if (exId && row.ex === exId && (!bestEx || row.date > bestEx.date)) bestEx = row;
@@ -356,14 +368,15 @@
     /* 12/25: lower-day machine laterals are one group, next 77. Upper-day machine laterals are one group, one plate lighter, next 66. */
     "wed-machine-lateral": { weight: "66", asOf: "2026-12-26" },
     "fri-machine-lateral": { weight: "77", asOf: "2026-12-26" },
-    /* 12/28: Monday 12/21 cable-lateral card was machine laterals at 66. Keep the cable plan at 22. */
-    "mon-cable-lateral": { weight: "22", asOf: "2026-12-27" },
+    /* 12/28: all laterals are machine laterals. Monday hit 66 for 15s on 12/21 and 12/28, so the next lower-day stack plate is 77. */
+    "mon-cable-lateral": { weight: "77", asOf: "2026-12-29" },
     /* 12/28: Monday preacher follows 12/21 at 80 for 12s, so 90. Saturday 12/26 preacher at 50 was the DB-curl substitute. */
     "mon-preacher-curl": { weight: "90", asOf: "2026-12-27" },
     /* 12/28: Friday 12/25 nordics were 20 lb assist for 8s, so Monday assist is 15. */
     "mon-nordics": { weight: "15", asOf: "2026-12-27" },
     /* 12/26 Upper B: 12/19 inclines were done in the wrong order, so go back to machine-first weights (75, then DB 65). Pullover follows 140 x 12 on 12/23. */
-    "sat-cable-lateral": { weight: "22", asOf: "2026-12-26" },
+    /* 12/28: Saturday laterals are machine laterals, same weight as Monday. The 12/26 88 was a one-off heavy day. */
+    "sat-cable-lateral": { weight: "77", asOf: "2026-12-29" },
     "sat-pullover": { weight: "120", asOf: "2026-12-27" },
     "sat-db-curl": { weight: "35", asOf: "2026-12-26" },
     /* 12/23: hold reverse fly at 90 after the barely completed 12/15 sets; pullover goes to 130 after 120 x 12 on 12/19. */
@@ -397,16 +410,16 @@
       if (w % 5 !== 0) w = Math.floor(w / 5) * 5;
       return fmtNum(w, 1);
     }
-    if (e.id === "wed-machine-lateral" || e.id === "fri-machine-lateral") {
+    if (e.id === "wed-machine-lateral" || e.id === "fri-machine-lateral" || e.id === "mon-cable-lateral" || e.id === "sat-cable-lateral") {
       /* 12/25: lower days (Mon/Fri) are one group and progress together. Upper days (Wed) are one group and stay one stack plate below the lower-day weight. */
       var plates = [22, 33, 44, 55, 66, 77, 88, 99, 110, 121, 132];
       var lower = null;
       for (var i = 0; i < rows.length; i++) {
         var row = rows[i];
-        if (normExName(row.exercise) !== "machine lateral raise") continue;
+        if (lateralName(row) !== "machine lateral raise") continue;
         if (parseNum(row.weight) == null) continue;
         var group = null;
-        if (row.ex === "fri-machine-lateral" || row.ex === "mon-machine-lateral") group = "lower";
+        if (row.ex === "fri-machine-lateral" || row.ex === "mon-machine-lateral" || row.ex === "mon-cable-lateral") group = "lower";
         else if (row.ex === "wed-machine-lateral") group = "upper";
         else {
           var dm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(row.date));
@@ -428,7 +441,8 @@
           for (var p = 0; p < plates.length; p++) if (plates[p] > cw) { lowerNext = plates[p]; break; }
         }
       }
-      if (e.id === "fri-machine-lateral") return fmtNum(lowerNext, 1);
+      /* 12/28: Monday and Saturday laterals are machine laterals too. Monday is a lower day; Saturday uses the Monday machine weight. */
+      if (e.id === "fri-machine-lateral" || e.id === "mon-cable-lateral" || e.id === "sat-cable-lateral") return fmtNum(lowerNext, 1);
       var upper = plates[0];
       for (var u = 0; u < plates.length; u++) if (plates[u] < lowerNext) upper = plates[u];
       return fmtNum(upper, 1);
@@ -468,6 +482,7 @@
   function lastSessionLine(rows, name, iso, exId, currentWeight) {
     var prior = rows.filter(function (r) { return r.date < iso; });
     var variant = exId && VARIANTS[exId] ? exId : null;
+    var latNameOf = normExName(name) === "machine lateral raise" ? lateralName : function (r) { return normExName(r.exercise); };
     var last = variant ? lastHistForVariant(prior, variant, false) : lastHistForName(prior, name, false, null);
     if (!last) return "";
     /* If the latest session used a different weight than today's card, show the latest earlier session at today's weight when there is one. A swapped heavy/light incline session should not be the comparison. */
@@ -477,14 +492,14 @@
       var match = null;
       for (var i = 0; i < prior.length; i++) {
         var row = prior[i];
-        var sameLift = variant ? rowVariant(row) === variant : normExName(row.exercise) === normExName(name);
+        var sameLift = variant ? rowVariant(row) === variant : latNameOf(row) === normExName(name);
         if (!sameLift) continue;
         if (parseNum(row.weight) !== todayW) continue;
         if (!match || row.date > match.date) match = row;
       }
       if (match) last = match;
     }
-    var same = prior.filter(function (r) { return r.date === last.date && (variant ? rowVariant(r) === variant : normExName(r.exercise) === normExName(name)); });
+    var same = prior.filter(function (r) { return r.date === last.date && (variant ? rowVariant(r) === variant : latNameOf(r) === normExName(name)); });
     var reps = [], weights = [];
     same.forEach(function (r) {
       var rl = parseRepList(r.reps, r.sets);
@@ -719,7 +734,7 @@
   root.TP = {
     DAY_META: DAY_META, DL_IDS: DL_IDS, SEED: SEED, SEED_CARDIO: SEED_CARDIO, OLD_HISTORY: OLD_HISTORY,
     dayExercises: dayExercises, isDeloadWeek: isDeloadWeek, dayGuidance: dayGuidance, freshDraft: freshDraft, buildSummary: buildSummary, sessionRows: sessionRows,
-    parseNum: parseNum, normExName: normExName, filledReps: filledReps, suggestedWeight: suggestedWeight, dlWeekNum: dlWeekNum, lastSessionLine: lastSessionLine, lastCardioLine: lastCardioLine
+    parseNum: parseNum, normExName: normExName, rowVariant: rowVariant, lateralName: lateralName, filledReps: filledReps, suggestedWeight: suggestedWeight, dlWeekNum: dlWeekNum, lastSessionLine: lastSessionLine, lastCardioLine: lastCardioLine
   };
   if (typeof module !== "undefined" && module.exports) module.exports = root.TP;
 })(typeof window !== "undefined" ? window : globalThis);

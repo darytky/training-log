@@ -244,6 +244,19 @@
       }
     });
   }
+  /* 12/28: Monday and Saturday lateral raises are now machine lateral raises. A saved draft whose lateral card has no reps
+     picks up the machine prescription. Cards with reps entered, and every other card, stay as they are. */
+  function migrateLateralsToMachineDec28() {
+    [["lowerA", "mon-cable-lateral"], ["upperB", "sat-cable-lateral"]].forEach(function (pair) {
+      var d = S.drafts && S.drafts[pair[0]];
+      if (!d || !d.ex) return;
+      var st = d.ex[pair[1]];
+      if (!st) return;
+      if ((st.reps || []).some(function (r) { return String(r == null ? "" : r).trim() !== ""; }) || (st.done || []).some(Boolean)) return;
+      var fresh = TP.freshDraft(pair[0], d.date || planDate(pair[0]), allRows());
+      if (fresh.ex[pair[1]] && String(fresh.ex[pair[1]].w || "").trim() !== "") st.w = fresh.ex[pair[1]].w;
+    });
+  }
   function init() {
     S = load();
     if (!S) S = { v: 1, dayId: defaultDay(), drafts: {}, history: [] };
@@ -256,6 +269,7 @@
     migrateUpperBDec26();
     migrateUpperBDec26Log();
     migrateLowerADec28();
+    migrateLateralsToMachineDec28();
     refreshPristine();
     TP.DAY_META.forEach(function (m) { ensureDraftEntries(m.id); });
     save();
@@ -480,9 +494,12 @@
   var LIFTS = [
     { label: "Deadlift (top set)", match: "deadlift" },
     { label: "Back squat", match: "barbell back squat" },
-    { label: "Incline DB press", match: "incline db press" },
-    { label: "Cable lateral raise", match: "cable lateral raise" },
-    { label: "Machine lateral raise", match: "machine lateral raise" }
+    /* 12/28: Wednesday (heavy) and Saturday (10–12) incline DB presses are separate setups, split like the Last line does. */
+    { label: "Incline DB press · Wed heavy", match: "incline db press", variant: "wed-incline-press" },
+    { label: "Incline DB press · Sat 10–12", match: "incline db press", variant: "sat-incline-db2" },
+    /* 12/28: all laterals are machine laterals. One machine chart; Monday 12/21 and 12/28 saved on the cable card count here.
+       Older true cable lateral entries (20–22 lb) stay in history but are not charted. */
+    { label: "Machine lateral raise", match: "machine lateral raise", lateral: true }
   ];
   /* Deadlift top-set chart only: skip speed/volume form work (225 lb 5x5 days, speed pulls). Data itself is untouched. */
   function isDlSpeedWork(r, w) {
@@ -490,11 +507,13 @@
     if (r.ex === "fri-deadlift") return true;
     return /speed/.test(String(r.exercise || "").toLowerCase()) || /\bspeed\b/.test(String(r.notes || "").toLowerCase());
   }
-  function liftPoints(match) {
+  function liftPoints(match, variant, lateral) {
     var byDate = {};
     allSessions().forEach(function (se) {
       se.rows.forEach(function (r) {
-        if (TP.normExName(r.exercise) !== match) return;
+        var name = lateral && TP.lateralName ? TP.lateralName(r) : TP.normExName(r.exercise);
+        if (name !== match) return;
+        if (variant && TP.rowVariant(r) !== variant) return;
         var w = topWeightOf(r);
         if (w == null) return;
         if (match === "deadlift" && isDlSpeedWork(r, w)) return;
@@ -525,7 +544,7 @@
   function progressSection() {
     var body = h("div", { class: "body pbody" });
     LIFTS.forEach(function (l) {
-      var pts = liftPoints(l.match);
+      var pts = liftPoints(l.match, l.variant, l.lateral);
       var lp = pts.length ? pts[pts.length - 1] : null;
       body.appendChild(h("div", { class: "ptitle" }, [h("span", { text: l.label }), lp ? h("span", { class: "plast", text: lp.value + " lb · " + mdOf(lp.date) }) : null]));
       body.appendChild(lineChart(pts));
