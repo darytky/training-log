@@ -257,6 +257,28 @@
       if (fresh.ex[pair[1]] && String(fresh.ex[pair[1]].w || "").trim() !== "") st.w = fresh.ex[pair[1]].w;
     });
   }
+  /* 12/30 Upper A: a saved Wednesday draft can keep last week's prefills even when no reps were entered.
+     Incline DB is 75 today, and pullover is 120 after the 12/26 note that earlier pullover reps were not complete. */
+  function migrateUpperADec30() {
+    var d = S.drafts && S.drafts.upperA;
+    if (!d || !d.ex) return;
+    var date = String(d.date || "");
+    if (date && (date < "2026-12-24" || date > "2026-12-30")) return;
+    var want = {
+      "wed-incline-press": "75",
+      "wed-incline-machine": "65",
+      "wed-machine-lateral": "66",
+      "wed-reverse-fly": "90",
+      "wed-pullover": "120",
+      "rehab-forearm": "25"
+    };
+    Object.keys(want).forEach(function (id) {
+      var st = d.ex[id];
+      if (!st) return;
+      if ((st.reps || []).some(function (r) { return String(r == null ? "" : r).trim() !== ""; }) || (st.done || []).some(Boolean)) return;
+      st.w = want[id];
+    });
+  }
   function init() {
     S = load();
     if (!S) S = { v: 1, dayId: defaultDay(), drafts: {}, history: [] };
@@ -270,6 +292,7 @@
     migrateUpperBDec26Log();
     migrateLowerADec28();
     migrateLateralsToMachineDec28();
+    migrateUpperADec30();
     refreshPristine();
     TP.DAY_META.forEach(function (m) { ensureDraftEntries(m.id); });
     save();
