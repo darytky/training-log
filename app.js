@@ -182,10 +182,11 @@
       var fw = String(fri.ex["fri-machine-lateral"].w || "").trim();
       if (fw === "66" || fw === "75" || fw === "60" || fw === "") fri.ex["fri-machine-lateral"].w = "77";
     }
+    /* 12/30: Wednesday laterals are now 77 (upper days go heavy), so this no longer pulls a 77 draft back to 66. */
     var wed = S.drafts && S.drafts.upperA;
     if (wed && wed.ex && wed.ex["wed-machine-lateral"] && emptyReps(wed.ex["wed-machine-lateral"])) {
       var ww = String(wed.ex["wed-machine-lateral"].w || "").trim();
-      if (ww === "75" || ww === "77" || ww === "60") wed.ex["wed-machine-lateral"].w = "66";
+      if (ww === "75" || ww === "60") wed.ex["wed-machine-lateral"].w = "66";
     }
   }
   /* 12/26 Upper B, once: put the right weights on a saved draft for lifts with no reps entered. */
@@ -267,7 +268,6 @@
     var want = {
       "wed-incline-press": "75",
       "wed-incline-machine": "65",
-      "wed-machine-lateral": "66",
       "wed-reverse-fly": "90",
       "wed-pullover": "120",
       "rehab-forearm": "25"
@@ -277,6 +277,26 @@
       if (!st) return;
       if ((st.reps || []).some(function (r) { return String(r == null ? "" : r).trim() !== ""; }) || (st.done || []).some(Boolean)) return;
       st.w = want[id];
+    });
+  }
+  /* 12/30: upper-day laterals (Wednesday and Saturday) become 3×8–10 at 77 with a last-set drop set.
+     A saved Wednesday or Saturday draft whose lateral card has no reps entered picks up the new set count and weight 77.
+     Cards with reps entered, and every other card, stay as they are. Runs once, so later progression is not reset. */
+  function migrateUpperLateralsDec30() {
+    if (S.fixUpperLateralsDec30) return;
+    S.fixUpperLateralsDec30 = true;
+    [["upperA", "wed-machine-lateral"], ["upperB", "sat-cable-lateral"]].forEach(function (pair) {
+      var d = S.drafts && S.drafts[pair[0]];
+      if (!d || !d.ex) return;
+      var st = d.ex[pair[1]];
+      if (!st) return;
+      if ((st.reps || []).some(function (r) { return String(r == null ? "" : r).trim() !== ""; }) || (st.done || []).some(Boolean)) return;
+      var fresh = TP.freshDraft(pair[0], d.date || planDate(pair[0]), allRows());
+      var f = fresh.ex[pair[1]];
+      if (!f) return;
+      st.w = String(f.w || "").trim() !== "" ? f.w : "77";
+      st.reps = f.reps.slice();
+      st.done = f.done.slice();
     });
   }
   function init() {
@@ -293,6 +313,7 @@
     migrateLowerADec28();
     migrateLateralsToMachineDec28();
     migrateUpperADec30();
+    migrateUpperLateralsDec30();
     refreshPristine();
     TP.DAY_META.forEach(function (m) { ensureDraftEntries(m.id); });
     save();

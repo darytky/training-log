@@ -185,7 +185,7 @@
     if (dayId === "upperA") return [
       ex("wed-incline-press", "Incline DB press", "4×6–8", rep(4, "6–8"), ""),
       ex("wed-incline-machine", "Incline machine bench", "4×10–12", rep(4, "10–12"), ""),
-      ex("wed-machine-lateral", "Machine lateral raise", "4×12–15", rep(4, "12–15"), ""),
+      ex("wed-machine-lateral", "Machine lateral raise", "3×8–10 · last set drop set", rep(3, "8–10"), "Last set: drop 20 lb to failure, then drop again."),
       ex("wed-reverse-fly", "Machine reverse fly", "3×15", rep(3, "15"), ""),
       ex("wed-pullover", "Pullover machine", "3×10–12", rep(3, "10–12"), "")
     ].concat(calvesForearms(false));
@@ -197,7 +197,7 @@
     return [
       ex("sat-incline-db2", "Incline DB press", "4×10–12", rep(4, "10–12"), ""),
       ex("sat-incline-machine", "Incline machine bench", "4×6–8", rep(4, "6–8"), ""),
-      ex("sat-cable-lateral", "Machine lateral raise", "4×12–15", rep(4, "12–15"), ""),
+      ex("sat-cable-lateral", "Machine lateral raise", "3×8–10 · last set drop set", rep(3, "8–10"), "Last set: drop 20 lb to failure, then drop again."),
       ex("sat-pullover", "Pullover machine", "4×10–12", rep(4, "10–12"), ""),
       ex("sat-db-curl", "DB curl", "4×10", rep(4, "10"), "")
     ].concat(calvesForearms(false));
@@ -366,7 +366,8 @@
     "sat-incline-machine": { weight: "75", asOf: "2026-12-26" },
     /* 12/15: 12/14 laterals were cable 20/side 4x15 (saved on the phone as machine lateral); machine lateral is 60. */
     /* 12/25: lower-day machine laterals are one group, next 77. Upper-day machine laterals are one group, one plate lighter, next 66. */
-    "wed-machine-lateral": { weight: "66", asOf: "2026-12-26" },
+    /* 12/30: upper days go heavy, 3×8–10 with a last-set drop set. Wednesday 12/30 was 77 for 8s, so upper days start at 77. */
+    "wed-machine-lateral": { weight: "77", asOf: "2026-12-30" },
     "fri-machine-lateral": { weight: "77", asOf: "2026-12-26" },
     /* 12/28: all laterals are machine laterals. Monday hit 66 for 15s on 12/21 and 12/28, so the next lower-day stack plate is 77. */
     "mon-cable-lateral": { weight: "77", asOf: "2026-12-29" },
@@ -376,7 +377,7 @@
     "mon-nordics": { weight: "15", asOf: "2026-12-27" },
     /* 12/26 Upper B: 12/19 inclines were done in the wrong order, so go back to machine-first weights (75, then DB 65). Pullover follows 140 x 12 on 12/23. */
     /* 12/28: Saturday laterals are machine laterals, same weight as Monday. The 12/26 88 was a one-off heavy day. */
-    "sat-cable-lateral": { weight: "77", asOf: "2026-12-29" },
+    "sat-cable-lateral": { weight: "77", asOf: "2026-12-30" },
     "sat-pullover": { weight: "120", asOf: "2026-12-27" },
     "sat-db-curl": { weight: "35", asOf: "2026-12-26" },
     /* 12/23: hold reverse fly at 90 after the barely completed 12/15 sets; pullover goes to 130 after 120 x 12 on 12/19. */
@@ -388,7 +389,20 @@
     if (DL_IDS.indexOf(e.id) !== -1) return null;
     var last = lastHistForName(rows, e.name, true, e.id);
     var pres = PRESCRIBED[e.id];
-    if (pres && (!last || last.date < pres.asOf)) return pres.weight;
+    if (pres && (!last || last.date < pres.asOf)) {
+      /* 12/30: upper-day laterals (Wed/Sat) progress as one group, so a Saturday whose own last session is before 12/30
+         still follows a newer Wednesday upper-day result instead of the 77 prescription. */
+      var upperLogged = (e.id === "wed-machine-lateral" || e.id === "sat-cable-lateral") && rows.some(function (r) {
+        if (String(r.date) < pres.asOf || lateralName(r) !== "machine lateral raise" || parseNum(r.weight) == null) return false;
+        if (r.ex === "wed-machine-lateral" || r.ex === "sat-cable-lateral") return true;
+        if (r.ex) return false;
+        var dm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(r.date));
+        if (!dm) return false;
+        var dow = new Date(Date.UTC(+dm[1], +dm[2] - 1, +dm[3])).getUTCDay();
+        return dow === 3 || dow === 6;
+      });
+      if (!upperLogged) return pres.weight;
+    }
     if (e.id === "fri-squat" || e.id === "mon-squat") {
       var ss = squatSessions(rows).filter(function (r) { return r.date >= "2026-12-12"; });
       var lastS = ss.length ? ss[ss.length - 1] : null;
@@ -412,40 +426,60 @@
     }
     if (e.id === "wed-machine-lateral" || e.id === "fri-machine-lateral" || e.id === "mon-cable-lateral" || e.id === "sat-cable-lateral") {
       /* 12/25: lower days (Mon/Fri) are one group and progress together. Upper days (Wed) are one group and stay one stack plate below the lower-day weight. */
+      /* 12/30: upper days (Wed/Sat) are 3×8–10 heavy with a last-set drop set. They are their own group, start at 77, and add one stack plate
+         when every set reaches 10. They no longer follow one plate under the lower days. Lower days keep 4×12–15 and add a plate at 15s. */
       var plates = [22, 33, 44, 55, 66, 77, 88, 99, 110, 121, 132];
+      function latGroup(row) {
+        if (row.ex === "fri-machine-lateral" || row.ex === "mon-machine-lateral" || row.ex === "mon-cable-lateral") return "lower";
+        if (row.ex === "wed-machine-lateral" || row.ex === "sat-cable-lateral") return "upper";
+        var dm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(row.date));
+        if (!dm) return null;
+        var dow = new Date(Date.UTC(+dm[1], +dm[2] - 1, +dm[3])).getUTCDay();
+        if (dow === 1 || dow === 5) return "lower";
+        if (dow === 3 || dow === 6) return "upper";
+        return null;
+      }
+      function nextPlate(w) {
+        for (var p = 0; p < plates.length; p++) if (plates[p] > w) return plates[p];
+        return w;
+      }
+      function stackW(row) {
+        var w = parseNum(row.weight);
+        if (w === 50) w = 55;
+        if (w === 60) w = 66;
+        return w;
+      }
+      if (e.id === "wed-machine-lateral" || e.id === "sat-cable-lateral") {
+        var upper = null;
+        for (var j = 0; j < rows.length; j++) {
+          var ur = rows[j];
+          if (String(ur.date) < "2026-12-30") continue;
+          if (lateralName(ur) !== "machine lateral raise") continue;
+          if (parseNum(ur.weight) == null) continue;
+          if (latGroup(ur) !== "upper") continue;
+          if (!upper || ur.date > upper.date) upper = ur;
+        }
+        if (!upper) return "77";
+        var uw = stackW(upper);
+        return fmtNum(hitTopOfRange(upper, 10) ? nextPlate(uw) : uw, 1);
+      }
       var lower = null;
       for (var i = 0; i < rows.length; i++) {
         var row = rows[i];
         if (lateralName(row) !== "machine lateral raise") continue;
         if (parseNum(row.weight) == null) continue;
-        var group = null;
-        if (row.ex === "fri-machine-lateral" || row.ex === "mon-machine-lateral" || row.ex === "mon-cable-lateral") group = "lower";
-        else if (row.ex === "wed-machine-lateral") group = "upper";
-        else {
-          var dm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(row.date));
-          if (!dm) continue;
-          var dow = new Date(Date.UTC(+dm[1], +dm[2] - 1, +dm[3])).getUTCDay();
-          if (dow === 1 || dow === 5) group = "lower";
-          else if (dow === 3 || dow === 6) group = "upper";
-        }
-        if (group !== "lower") continue;
+        if (latGroup(row) !== "lower") continue;
         if (!lower || row.date > lower.date) lower = row;
       }
       var lowerNext = 77;
       if (lower) {
-        var cw = parseNum(lower.weight);
-        if (cw === 50) cw = 55;
-        if (cw === 60) cw = 66;
+        var cw = stackW(lower);
         lowerNext = cw;
-        if (hitTopOfRange(lower, 15)) {
-          for (var p = 0; p < plates.length; p++) if (plates[p] > cw) { lowerNext = plates[p]; break; }
-        }
+        if (hitTopOfRange(lower, 15)) lowerNext = nextPlate(cw);
       }
       /* 12/28: Monday and Saturday laterals are machine laterals too. Monday is a lower day; Saturday uses the Monday machine weight. */
-      if (e.id === "fri-machine-lateral" || e.id === "mon-cable-lateral" || e.id === "sat-cable-lateral") return fmtNum(lowerNext, 1);
-      var upper = plates[0];
-      for (var u = 0; u < plates.length; u++) if (plates[u] < lowerNext) upper = plates[u];
-      return fmtNum(upper, 1);
+      /* 12/30: Saturday is an upper day now and is handled above. */
+      return fmtNum(lowerNext, 1);
     }
     if (!last) return null;
     var lastW = parseNum(last.weight);
