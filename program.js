@@ -375,6 +375,8 @@
     "mon-preacher-curl": { weight: "90", asOf: "2026-12-27" },
     /* 12/28: Friday 12/25 nordics were 20 lb assist for 8s, so Monday assist is 15. */
     "mon-nordics": { weight: "15", asOf: "2026-12-27" },
+    /* 1/1: Monday 12/28 nordics were 15 lb assist for 8s, so Friday assist is 10. A phone missing that Monday log would otherwise keep 15. */
+    "fri-nordics": { weight: "10", asOf: "2026-12-29" },
     /* 12/26 Upper B: 12/19 inclines were done in the wrong order, so go back to machine-first weights (75, then DB 65). Pullover follows 140 x 12 on 12/23. */
     /* 12/28: Saturday laterals are machine laterals, same weight as Monday. The 12/26 88 was a one-off heavy day. */
     "sat-cable-lateral": { weight: "77", asOf: "2026-12-30" },
