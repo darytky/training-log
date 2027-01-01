@@ -16,14 +16,15 @@
     { wk: 5, block: B2, rpe: "8.5", deload: false, top: ds(1, 4, 340), back: ds(1, 4, 305), paused: ds(1, 4, 285), speed: ds(4, 3, 240), friNote: "Christmas: move Friday to Thu Dec 24 or Sat Dec 26." },
     { wk: 6, block: B2, rpe: "8.5", deload: false, top: ds(1, 4, 345), back: ds(1, 4, 310), paused: ds(1, 4, 290), speed: ds(4, 3, 240), friNote: "New Year's Day: move Friday to Thu Dec 31 or Sat Jan 2." },
     { wk: 7, block: "Block 2 · Deload", rpe: "6", deload: true, top: ds(3, 3, 275), back: null, paused: null, speed: null, friNote: "Deload: no speed pulls; squats unchanged." },
-    { wk: 8, block: B3, rpe: "9", deload: false, top: ds(1, 3, 355), back: ds(2, 3, 320), paused: null, speed: ds(4, 3, 250), friNote: "" },
-    { wk: 9, block: B3, rpe: "9", deload: false, top: ds(1, 3, 360), back: ds(2, 3, 325), paused: null, speed: ds(4, 3, 250), friNote: "" },
-    { wk: 10, block: B3, rpe: "9", deload: false, top: ds(1, 3, 365), back: ds(2, 3, 330), paused: null, speed: ds(4, 3, 255), friNote: "" },
+    /* 1/1/2027 (approved by Danny after 350x4 on Dec 28): Block 3 tops +5 lb (360/365/370), back-offs 325/330/335; Mar 1 test 375x3, floor 365x3. Speed pulls unchanged. */
+    { wk: 8, block: B3, rpe: "9", deload: false, top: ds(1, 3, 360), back: ds(2, 3, 325), paused: null, speed: ds(4, 3, 250), friNote: "" },
+    { wk: 9, block: B3, rpe: "9", deload: false, top: ds(1, 3, 365), back: ds(2, 3, 330), paused: null, speed: ds(4, 3, 250), friNote: "" },
+    { wk: 10, block: B3, rpe: "9", deload: false, top: ds(1, 3, 370), back: ds(2, 3, 335), paused: null, speed: ds(4, 3, 255), friNote: "" },
     { wk: 11, block: "Block 3 · Deload", rpe: "6", deload: true, top: ds(3, 2, 285), back: null, paused: null, speed: null, friNote: "Deload: no speed pulls; squats unchanged." },
     { wk: 12, block: B4, rpe: "9", deload: false, top: ds(1, 3, 365), back: ds(1, 3, 330), paused: null, speed: ds(3, 3, 255), friNote: "" },
     { wk: 13, block: B4, rpe: "9", deload: false, top: ds(1, 2, 375), back: ds(1, 3, 330), paused: null, speed: null, friNote: "No speed pulls this week." },
     { wk: 14, block: "Block 4 · Taper", rpe: "7", deload: false, top: ds(1, 2, 335), back: ds(1, 2, 300), paused: null, speed: null, friNote: "Taper: no pulls this Friday." },
-    { wk: 15, block: "Block 4 · TEST", rpe: "9.5", deload: false, top: ds(1, 3, 365), back: null, paused: null, speed: null, friNote: "Test week: no pulls Friday." }
+    { wk: 15, block: "Block 4 · TEST", rpe: "9.5", deload: false, top: ds(1, 3, 375), back: null, paused: null, speed: null, friNote: "Test week: no pulls Friday." }
   ];
 
 
@@ -77,8 +78,8 @@
         rowLabel: w.deload ? "Deload" : "Top", warmup: dlLadder(w.top.w, w.deload),
         weight: String(w.top.w), weightLabel: "TOTAL", setTargets: dlTargets(w.top),
         info: "Week " + w.wk + " · " + w.block + ". All reps at or under RPE " + w.rpe + " → next week's weight. Top set 1.5+ RPE under the cap → add an extra 5 lb. Missed rep or over the cap → repeat this weight. Pain over 3/10 or a bad week → skip the top set, back-offs only." +
-          (w.wk === 13 ? " If 375×2 is RPE ≤8, test 375×3 on Mar 1." : "") +
-          (w.wk === 15 ? " Test day. Short of 365×3? 365×2 or an AMRAP at 345 for 5+ still counts as on track." : "")
+          (w.wk === 13 ? " Feb 15 375×2 decides the Mar 1 test: RPE ≤8 → test 375×3; otherwise test the 365×3 floor." : "") +
+          (w.wk === 15 ? " Test day. Target 375×3; 365×3 is the floor and still counts as on track. Below 365×3: 365×2 or an AMRAP at 345 for 5+." : "")
       }];
       if (w.back) mon.push({ id: "mon-dl-backoff", name: "Deadlift back-offs", scheme: dlSetText(w.back) + " · straps", rowLabel: "Back-off",
         weight: String(w.back.w), weightLabel: "TOTAL", setTargets: dlTargets(w.back),
