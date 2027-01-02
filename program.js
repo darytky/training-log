@@ -381,7 +381,8 @@
     /* 12/26 Upper B: 12/19 inclines were done in the wrong order, so go back to machine-first weights (75, then DB 65). Pullover follows 140 x 12 on 12/23. */
     /* 12/28: Saturday laterals are machine laterals, same weight as Monday. The 12/26 88 was a one-off heavy day. */
     "sat-cable-lateral": { weight: "77", asOf: "2026-12-30" },
-    "sat-pullover": { weight: "120", asOf: "2026-12-27" },
+    /* 1/2: Wednesday 12/30 pullover was 120 for 12s, so the next pullover is 140. A phone missing that Wednesday log would otherwise keep 120. */
+    "sat-pullover": { weight: "140", asOf: "2026-12-31" },
     "sat-db-curl": { weight: "35", asOf: "2026-12-26" },
     /* 12/23: hold reverse fly at 90 after the barely completed 12/15 sets; pullover goes to 130 after 120 x 12 on 12/19. */
     "wed-reverse-fly": { weight: "90", asOf: "2026-12-16" },

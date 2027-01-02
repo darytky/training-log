@@ -299,6 +299,32 @@
       st.done = f.done.slice();
     });
   }
+  /* 1/2 Upper B: a saved Saturday draft can keep last week's prefills even when no reps were entered.
+     Incline DB is 70 after 65 for 12s on 12/26, and pullover is 140 after 120 for 12s on 12/30. */
+  function migrateUpperBJan2() {
+    var d = S.drafts && S.drafts.upperB;
+    if (!d || !d.ex) return;
+    var date = String(d.date || "");
+    if (date && (date < "2026-12-26" || date > "2027-01-02")) return;
+    var want = {
+      "sat-incline-db2": "70",
+      "sat-incline-machine": "75",
+      "sat-cable-lateral": "77",
+      "sat-pullover": "140",
+      "sat-db-curl": "35",
+      "rehab-forearm": "25"
+    };
+    Object.keys(want).forEach(function (id) {
+      var st = d.ex[id];
+      if (!st) return;
+      if ((st.reps || []).some(function (r) { return String(r == null ? "" : r).trim() !== ""; }) || (st.done || []).some(Boolean)) return;
+      st.w = want[id];
+      if (id === "sat-cable-lateral") {
+        st.reps = ["", "", ""];
+        st.done = [false, false, false];
+      }
+    });
+  }
   /* 1/1 Lower B: a saved Friday draft can keep the prefill from before Monday's nordics (15 lb assist) even when no reps were entered. */
   function migrateLowerBJan1() {
     var d = S.drafts && S.drafts.lowerB;
@@ -336,6 +362,7 @@
     migrateUpperADec30();
     migrateUpperLateralsDec30();
     migrateLowerBJan1();
+    migrateUpperBJan2();
     refreshPristine();
     TP.DAY_META.forEach(function (m) { ensureDraftEntries(m.id); });
     save();
